@@ -1,0 +1,121 @@
+// عميل Supabase صغير بـfetch (بلا مكتبات): تسجيل دخول بالبريد وكلمة المرور + استدعاء دوال RPC.
+// كل صلاحية الأدمن تُفرض على الخادم (is_admin داخل دوال admin_*)؛ هذا الملف لا يقرّر شيئاً أمنياً.
+import { DEMO, SUPABASE_KEY, SUPABASE_URL } from '../config.js';
+import * as demo from './demo.js';
+
+const KEY = 'alamati-admin.session.v1';
+
+export class ApiError extends Error {
+  constructor(message, { status = 0, code = '', missing = false } = {}) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.missing = missing; // الدالة غير موجودة على الخادم (لم يُنفَّذ server/admin.sql بعد)
+  }
+}
+
+let session = null;
+try {
+  session = JSON.parse(localStorage.getItem(KEY) || 'null');
+} catch {}
+
+const save = (s) => {
+  session = s;
+  try {
+    if (s) localStorage.setItem(KEY, JSON.stringify(s));
+    else localStorage.removeItem(KEY);
+  } catch {}
+};
+
+export const getSession = () => session;
+export const hasSession = () => !!session?.refresh;
+
+const toSession = (j) => ({
+  access: j.access_token,
+  refresh: j.refresh_token,
+  exp: Date.now() + (j.expires_in ?? 3600) * 1000,
+  email: j.user?.email ?? session?.email ?? '',
+});
+
+async function post(url, body, token) {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 20000);
+  try {
+    return await fetch(url, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(body),
+      signal: abort.signal,
+    });
+  } catch {
+    throw new ApiError('تعذّر الاتصال بالخادم. تحقق من الإنترنت.', { code: 'offline' });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function login(email, password) {
+  if (DEMO) return demo.login(email, password, save);
+  const res = await post(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, { email: email.trim(), password });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const bad = res.status === 400 || res.status === 401 || j.error_code === 'invalid_credentials';
+    throw new ApiError(bad ? 'البريد أو كلمة المرور غير صحيحة.' : j.msg || j.error_description || 'تعذّر تسجيل الدخول.', { status: res.status });
+  }
+  save(toSession(j));
+  return session;
+}
+
+export function logout() {
+  save(null);
+}
+
+let refreshing = null;
+async function refresh() {
+  refreshing ??= (async () => {
+    try {
+      const res = await post(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, { refresh_token: session.refresh });
+      if (!res.ok) {
+        // رفض صريح من الخادم = انتهت الجلسة. أما انقطاع الشبكة فيرمي خطأ آخر ولا نمسح الجلسة.
+        save(null);
+        throw new ApiError('انتهت الجلسة. سجّل الدخول من جديد.', { status: 401, code: 'expired' });
+      }
+      save(toSession(await res.json()));
+    } finally {
+      refreshing = null;
+    }
+  })();
+  return refreshing;
+}
+
+async function token() {
+  if (!session) throw new ApiError('سجّل الدخول أولاً.', { status: 401, code: 'expired' });
+  if (session.exp - 60000 < Date.now()) await refresh();
+  return session.access;
+}
+
+// استدعاء دالة RPC (PostgREST) باسم الأدمن
+export async function rpc(name, params = {}) {
+  if (DEMO) return demo.rpc(name, params);
+  let res;
+  for (let tries = 0; tries < 2; tries += 1) {
+    res = await post(`${SUPABASE_URL}/rest/v1/rpc/${name}`, params, await token());
+    if (res.status !== 401 || tries > 0) break;
+    await refresh();
+  }
+  const text = await res.text();
+  let j = null;
+  try {
+    j = text ? JSON.parse(text) : null;
+  } catch {}
+  if (!res.ok) {
+    const missing = res.status === 404 || j?.code === 'PGRST202';
+    if (/forbidden/i.test(j?.message || '')) throw new ApiError('ليس لديك صلاحية لهذا الإجراء.', { status: 403, code: 'forbidden' });
+    throw new ApiError(missing ? `الدالة ${name} غير مثبّتة على الخادم بعد.` : j?.message || `خطأ من الخادم (${res.status})`, { status: res.status, code: j?.code || '', missing });
+  }
+  return j;
+}
+
+// رسالة عربية مناسبة لأي خطأ
+export const errText = (e) => (e?.name === 'ApiError' ? e.message : 'حدث خطأ غير متوقع.');

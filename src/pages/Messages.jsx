@@ -1,0 +1,340 @@
+import { useEffect, useMemo, useState } from 'react';
+import Icon from '../components/Icon.jsx';
+import Sheet, { ConfirmSheet } from '../components/Sheet.jsx';
+import { Badge, Chip, Empty, ErrorBox, Field, Hero, HeroBtn, Seg, Skeleton, Switch, useToast } from '../components/ui.jsx';
+import { errText, rpc } from '../lib/api.js';
+import { deptName, useCatalog } from '../lib/catalog.js';
+import { fmtDateTime, fmtNum, toMs, TYPES, useLoad, YEARS } from '../lib/util.js';
+
+const TITLE_MAX = 60;
+const BODY_MAX = 400;
+
+function audienceText(m, cat) {
+  if (m.students?.length) return m.students.length === 1 ? 'طالب محدد' : `${m.students.length} طلاب محددون`;
+  const parts = [];
+  if (m.dept_ids?.length) parts.push(m.dept_ids.length === 1 ? deptName(cat, m.dept_ids[0]) : `${m.dept_ids.length} أقسام`);
+  if (m.years?.length) parts.push('سنة ' + m.years.map((y) => YEARS[y - 1] || y).join('، '));
+  return parts.length ? parts.join(' · ') : 'كل المستخدمين';
+}
+
+// ===================== الصفحة =====================
+export default function Messages() {
+  const list = useLoad(() => rpc('admin_list', { p_limit: 100 }), []);
+  const cat = useCatalog();
+  const toast = useToast();
+  const [filter, setFilter] = useState('all');
+  const [compose, setCompose] = useState(false);
+  const [view, setView] = useState(null); // رسالة معروضة
+  const [recall, setRecall] = useState(null); // رسالة قيد السحب
+  const [busy, setBusy] = useState(false);
+
+  const items = list.data || [];
+  const shown = useMemo(() => (filter === 'all' ? items : items.filter((m) => m.type === filter)), [items, filter]);
+
+  const doRecall = async () => {
+    setBusy(true);
+    try {
+      await rpc('admin_recall', { p_id: recall.id });
+      toast('تم سحب الرسالة من صندوق الرسائل.');
+      setRecall(null);
+      setView(null);
+      list.reload();
+    } catch (e) {
+      toast(errText(e), 'err');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="page has-fab">
+      <Hero title="الرسائل" sub="إعلانات وإشعارات للمستخدمين" actions={<HeroBtn icon="refresh" label="تحديث" onClick={list.reload} disabled={list.loading} spin={list.loading} />} />
+
+      <div className="chips" role="group" aria-label="تصفية حسب النوع">
+        <Chip on={filter === 'all'} onClick={() => setFilter('all')} count={items.length}>الكل</Chip>
+        {Object.entries(TYPES).map(([k, t]) => (
+          <Chip key={k} on={filter === k} onClick={() => setFilter(k)} count={items.filter((m) => m.type === k).length}>{t.label}</Chip>
+        ))}
+      </div>
+
+      {list.loading && !list.data && <Skeleton rows={3} />}
+      {list.error && !list.data && <ErrorBox text={list.error.missing ? 'الدالة admin_list غير مثبّتة على الخادم بعد. نفّذ server/admin.sql.' : errText(list.error)} onRetry={list.reload} />}
+      {list.data && shown.length === 0 && <Empty icon="mail" title="لا توجد رسائل">اضغط «رسالة جديدة» لإرسال أول إعلان.</Empty>}
+
+      {shown.map((m) => {
+        const t = TYPES[m.type] || { label: m.type, cls: '' };
+        return (
+          <button key={m.id} className="msg" onClick={() => setView(m)}>
+            <div className="msg-top">
+              <Badge cls={t.cls}>{t.label}</Badge>
+              <span className="meta"><span><bdi>{fmtDateTime(toMs(m.created_at))}</bdi></span></span>
+            </div>
+            <h3>{m.title}</h3>
+            <p>{m.body}</p>
+            <div className="meta">
+              <span><Icon name="users" size={15} />{audienceText(m, cat.list)}</span>
+              <span><Icon name={m.push ? 'bell' : 'mail'} size={15} />{m.push ? `إشعار${m.recipients ? ` · ${fmtNum(m.recipients)} جهاز` : ''}` : 'في الصندوق فقط'}</span>
+            </div>
+          </button>
+        );
+      })}
+
+      <button className="fab" onClick={() => setCompose(true)}><Icon name="plus" size={22} />رسالة جديدة</button>
+
+      <Compose open={compose} onClose={() => setCompose(false)} onSent={() => { setCompose(false); list.reload(); }} cat={cat} />
+
+      <Sheet open={!!view} onClose={() => setView(null)} title="تفاصيل الرسالة">
+        {view && (
+          <>
+            <div className="msg-top"><Badge cls={(TYPES[view.type] || {}).cls}>{(TYPES[view.type] || { label: view.type }).label}</Badge></div>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: 900, lineHeight: 1.5 }}>{view.title}</h3>
+            <p style={{ whiteSpace: 'pre-line', lineHeight: 1.8, fontWeight: 600 }}>{view.body}</p>
+            <div className="sum">
+              <div><span>الجمهور</span><b>{audienceText(view, cat.list)}</b></div>
+              <div><span>أُرسلت</span><b><bdi>{fmtDateTime(toMs(view.created_at))}</bdi></b></div>
+              <div><span>إشعار</span><b>{view.push ? `نعم${view.recipients ? ` (${fmtNum(view.recipients)} جهاز)` : ''}` : 'لا، في الصندوق فقط'}</b></div>
+              <div><span>تنتهي</span><b>{view.expires_at ? <bdi>{fmtDateTime(toMs(view.expires_at))}</bdi> : 'لا تنتهي'}</b></div>
+            </div>
+            <p className="field-h">سحب الرسالة يخفيها من صندوق الرسائل في التطبيق، لكنه لا يسحب إشعاراً وصل فعلاً إلى الجهاز.</p>
+            <button className="ghost danger" onClick={() => setRecall(view)}><Icon name="trash" size={20} />سحب الرسالة</button>
+          </>
+        )}
+      </Sheet>
+
+      <ConfirmSheet open={!!recall} title="سحب الرسالة؟" confirmLabel="سحب" danger busy={busy} onConfirm={doRecall} onClose={() => setRecall(null)}>
+        سيتم إخفاء «{recall?.title}» من صندوق الرسائل لدى المستخدمين.
+      </ConfirmSheet>
+    </div>
+  );
+}
+
+// ===================== إنشاء رسالة =====================
+const EXPIRES = [['none', 'بلا انتهاء'], ['1', 'يوم'], ['7', 'أسبوع'], ['30', 'شهر']];
+
+function Compose({ open, onClose, onSent, cat }) {
+  const toast = useToast();
+  const [type, setType] = useState('announcement');
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [mode, setMode] = useState('all'); // all | groups | students
+  const [depts, setDepts] = useState([]);
+  const [years, setYears] = useState([]);
+  const [students, setStudents] = useState([]); // ['deptId:uid']
+  const [sDept, setSDept] = useState('');
+  const [sNums, setSNums] = useState('');
+  const [push, setPush] = useState(true);
+  const [expires, setExpires] = useState('none');
+  const [openF, setOpenF] = useState(null);
+  const [errs, setErrs] = useState({});
+  const [pv, setPv] = useState(null); // {count} | {error}
+  const [pvBusy, setPvBusy] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [word, setWord] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setType('announcement'); setTitle(''); setBody(''); setMode('all'); setDepts([]); setYears([]); setStudents([]);
+    setSDept(''); setSNums(''); setPush(true); setExpires('none'); setErrs({}); setPv(null); setConfirm(false); setWord('');
+    setOpenF(cat.list[0]?.id ?? null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  // أي تغيير في الجمهور يُبطل المعاينة
+  useEffect(() => setPv(null), [mode, depts, years, students]);
+
+  const toggle = (arr, set, v) => set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
+  const payload = () => ({
+    p_type: type,
+    p_title: title.trim(),
+    p_body: body.trim(),
+    p_dept_ids: mode === 'groups' && depts.length ? depts : null,
+    p_years: mode === 'groups' && years.length ? years : null,
+    p_students: mode === 'students' ? students : null,
+    p_push: push,
+    p_expires: expires === 'none' ? null : new Date(Date.now() + Number(expires) * 86400000).toISOString(),
+  });
+
+  const addStudents = () => {
+    const nums = sNums.match(/\d+/g) || [];
+    if (!sDept) return setErrs((e) => ({ ...e, students: 'اختر القسم أولاً.' }));
+    if (!nums.length) return setErrs((e) => ({ ...e, students: 'اكتب رقماً جامعياً واحداً على الأقل.' }));
+    setStudents((prev) => [...new Set([...prev, ...nums.map((n) => `${sDept}:${n}`)])]);
+    setSNums('');
+    setErrs((e) => ({ ...e, students: '' }));
+  };
+
+  const validate = () => {
+    const e = {};
+    if (title.trim().length < 3) e.title = 'العنوان قصير جداً.';
+    if (!body.trim()) e.body = 'اكتب نص الرسالة.';
+    if (mode === 'groups' && !depts.length && !years.length) e.audience = 'اختر قسماً أو سنة واحدة على الأقل، أو غيّر الجمهور إلى «الكل».';
+    if (mode === 'students' && !students.length) e.audience = 'أضف طالباً واحداً على الأقل.';
+    setErrs(e);
+    return !Object.keys(e).length;
+  };
+
+  const preview = async () => {
+    setPvBusy(true);
+    try {
+      // نرسل المعاملات التي تقبلها الدالة فقط (PostgREST يرفض أي مفتاح غير معرَّف)
+      const { p_type, p_dept_ids, p_years, p_students } = payload();
+      const r = await rpc('admin_preview', { p_type, p_dept_ids, p_years, p_students });
+      setPv({ count: r?.count });
+    } catch (e) {
+      setPv({ error: e.missing ? 'المعاينة غير متاحة بعد (الدالة admin_preview غير مثبّتة).' : errText(e) });
+    } finally {
+      setPvBusy(false);
+    }
+  };
+
+  const goConfirm = () => {
+    if (!validate()) return;
+    setWord('');
+    setConfirm(true);
+    if (!pv) preview();
+  };
+
+  const send = async () => {
+    setBusy(true);
+    try {
+      await rpc('admin_send', payload());
+      toast(push ? 'تم الإرسال.' : 'تمت إضافة الرسالة إلى الصندوق.');
+      setConfirm(false);
+      onSent();
+    } catch (e) {
+      toast(errText(e), 'err');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const needWord = mode === 'all' && push;
+  const audience = audienceText({ dept_ids: mode === 'groups' ? depts : null, years: mode === 'groups' ? years : null, students: mode === 'students' ? students : null }, cat.list);
+
+  return (
+    <>
+      <Sheet open={open} onClose={onClose} title="رسالة جديدة" tall>
+        <div className="form">
+          <Field label="النوع">
+            <Seg label="نوع الرسالة" value={type} onChange={setType} options={Object.entries(TYPES).map(([k, t]) => [k, t.label])} />
+          </Field>
+          <Field label="العنوان" error={errs.title} count={`${title.length}/${TITLE_MAX}`}>
+            <input className="inp" value={title} maxLength={TITLE_MAX} onChange={(e) => setTitle(e.target.value)} placeholder="مثال: موعد الامتحانات" />
+          </Field>
+          <Field label="النص" error={errs.body} count={`${body.length}/${BODY_MAX}`}>
+            <textarea className="inp" value={body} maxLength={BODY_MAX} onChange={(e) => setBody(e.target.value)} placeholder="اكتب الرسالة هنا. (نص عادي، بلا تنسيق)" />
+          </Field>
+
+          <Field label="الجمهور" error={errs.audience}>
+            <Seg label="الجمهور" value={mode} onChange={setMode} options={[['all', 'الكل'], ['groups', 'قسم / سنة'], ['students', 'طلاب محددون']]} />
+          </Field>
+
+          {mode === 'groups' && (
+            <>
+              {cat.status === 'loading' && <Skeleton rows={2} h={52} />}
+              {cat.status === 'error' && <p className="field-e">تعذّر جلب قائمة الأقسام. تحقق من الاتصال ثم أعد فتح النافذة.</p>}
+              {cat.list.map((f) => {
+                const n = f.departments.filter((d) => depts.includes(d.id)).length;
+                const open2 = openF === f.id;
+                return (
+                  <div className="fac" key={f.id}>
+                    <button type="button" className="fac-h" aria-expanded={open2} onClick={() => setOpenF(open2 ? null : f.id)}>
+                      <span>{f.name}</span>
+                      <span className="meta">{n > 0 && <Badge>{n} محدد</Badge>}<Icon name="chev" size={18} /></span>
+                    </button>
+                    {open2 && (
+                      <div className="fac-b">
+                        <div className="chips wrap">
+                          <Chip on={n === f.departments.length} onClick={() => {
+                            const ids = f.departments.map((d) => d.id);
+                            setDepts((prev) => (n === ids.length ? prev.filter((x) => !ids.includes(x)) : [...new Set([...prev, ...ids])]));
+                          }}>كل الأقسام</Chip>
+                          {f.departments.map((d) => <Chip key={d.id} on={depts.includes(d.id)} onClick={() => toggle(depts, setDepts, d.id)}>{d.name}</Chip>)}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              <Field label="السنة الدراسية" hint="اتركها فارغة لكل السنوات. السنة تقدير من مواد الطالب، وليست مسجَّلة رسمياً.">
+                <div className="chips wrap">
+                  {YEARS.map((y, i) => <Chip key={y} on={years.includes(i + 1)} onClick={() => toggle(years, setYears, i + 1)}>{y}</Chip>)}
+                </div>
+              </Field>
+            </>
+          )}
+
+          {mode === 'students' && (
+            <>
+              <Field label="القسم" error={errs.students}>
+                <select className="inp" value={sDept} onChange={(e) => setSDept(e.target.value)}>
+                  <option value="">اختر القسم…</option>
+                  {cat.list.map((f) => (
+                    <optgroup key={f.id} label={f.name}>
+                      {f.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                    </optgroup>
+                  ))}
+                </select>
+              </Field>
+              <Field label="الأرقام الجامعية" hint="رقم أو أكثر، تفصل بينها مسافة أو فاصلة أو سطر جديد.">
+                <textarea className="inp" style={{ minHeight: 80 }} dir="ltr" inputMode="numeric" value={sNums} onChange={(e) => setSNums(e.target.value)} placeholder="20231045 20231046" />
+              </Field>
+              <button type="button" className="ghost" onClick={addStudents}><Icon name="plus" size={20} />إضافة إلى القائمة</button>
+              {students.length > 0 && (
+                <div className="chips wrap" aria-label="الطلاب المضافون">
+                  {students.map((s) => {
+                    const [d, n] = s.split(':');
+                    return (
+                      <Chip key={s} on onClick={() => setStudents(students.filter((x) => x !== s))}>
+                        <bdi dir="ltr">{n}</bdi>
+                        <span style={{ opacity: 0.8, fontSize: '.78rem' }}>{deptName(cat.list, Number(d))}</span>
+                        <span className="x" aria-label="إزالة"><Icon name="x" size={14} /></span>
+                      </Chip>
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          )}
+
+          <div className="sep" />
+          <div className="setrow">
+            <div><b>إرسال إشعار أيضاً</b><small>وإلا تظهر في صندوق الرسائل فقط دون تنبيه.</small></div>
+            <Switch checked={push} onChange={setPush} label="إرسال إشعار" />
+          </div>
+          <Field label="مدة بقاء الرسالة">
+            <Seg label="مدة البقاء" value={expires} onChange={setExpires} options={EXPIRES} />
+          </Field>
+
+          <div className="sep" />
+          {pv && (
+            <div className={`pv${pv.error ? ' err' : ''}`} role="status">
+              <Icon name={pv.error ? 'alert' : 'users'} size={20} />
+              {pv.error ? pv.error : <span>ستصل إلى <b className="num">{fmtNum(pv.count)}</b> جهاز (ممن ثبّتوا التطبيق وفعّلوا الإشعارات)</span>}
+            </div>
+          )}
+          <button type="button" className="ghost" onClick={preview} disabled={pvBusy}><Icon name="eye" size={20} />{pvBusy ? 'جارٍ الحساب…' : 'معاينة عدد المستلمين'}</button>
+          <button type="button" className="primary" onClick={goConfirm}><Icon name="send" size={20} />متابعة</button>
+        </div>
+      </Sheet>
+
+      <ConfirmSheet open={confirm} title="تأكيد الإرسال" confirmLabel={push ? 'إرسال الآن' : 'نشر في الصندوق'} busy={busy} disabled={needWord && word.trim() !== 'تأكيد'} onConfirm={send} onClose={() => setConfirm(false)}>
+        <div className="sum">
+          <div><span>النوع</span><b>{TYPES[type].label}</b></div>
+          <div><span>العنوان</span><b>{title.trim()}</b></div>
+          <div><span>الجمهور</span><b>{audience}</b></div>
+          <div><span>الإشعار</span><b>{push ? 'نعم' : 'لا'}</b></div>
+          <div><span>المستلمون</span><b className="num">{pvBusy ? 'جارٍ الحساب…' : pv?.error ? 'غير معروف' : pv ? fmtNum(pv.count) : '—'}</b></div>
+        </div>
+        <p style={{ whiteSpace: 'pre-line', color: 'var(--muted)' }}>{body.trim()}</p>
+        {needWord ? (
+          <Field label="للإرسال إلى الجميع اكتب كلمة: تأكيد">
+            <input className="inp" value={word} onChange={(e) => setWord(e.target.value)} placeholder="تأكيد" autoComplete="off" />
+          </Field>
+        ) : null}
+        <p className="field-h">لا يمكن سحب إشعار بعد وصوله إلى الجهاز.</p>
+      </ConfirmSheet>
+    </>
+  );
+}
