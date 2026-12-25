@@ -4,7 +4,7 @@ import { pushBack } from '../lib/backStack.js';
 import Icon from './Icon.jsx';
 
 // نافذة سفلية (على الشاشات الكبيرة تظهر في الوسط). زر الرجوع وEsc يغلقانها. tall = ارتفاع كامل تقريباً.
-export default function Sheet({ open, onClose, title, children, tall = false }) {
+export default function Sheet({ open, onClose, title, children, tall = false, footer = null }) {
   const close = useRef(onClose);
   close.current = onClose;
   const box = useRef(null);
@@ -36,6 +36,7 @@ export default function Sheet({ open, onClose, title, children, tall = false }) 
           <button className="iconbtn sm" onClick={onClose} aria-label="إغلاق"><Icon name="x" size={18} /></button>
         </div>
         <div className="sheet-body">{children}</div>
+        {footer && <div className="sheet-foot">{footer}</div>}
       </div>
     </div>,
     document.body

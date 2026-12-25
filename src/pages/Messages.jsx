@@ -214,7 +214,16 @@ function Compose({ open, onClose, onSent, cat }) {
 
   return (
     <>
-      <Sheet open={open} onClose={onClose} title="رسالة جديدة" tall>
+      <Sheet open={open} onClose={onClose} title="رسالة جديدة" tall footer={<>
+          {pv && (
+            <div className={`pv${pv.error ? ' err' : ''}`} role="status">
+              <Icon name={pv.error ? 'alert' : 'users'} size={20} />
+              {pv.error ? pv.error : <span>ستصل إلى <b className="num">{fmtNum(pv.count)}</b> جهاز (ممن ثبّتوا التطبيق وفعّلوا الإشعارات)</span>}
+            </div>
+          )}
+          <button type="button" className="ghost" onClick={preview} disabled={pvBusy}><Icon name="eye" size={20} />{pvBusy ? 'جارٍ الحساب…' : 'معاينة العدد'}</button>
+          <button type="button" className="primary" onClick={goConfirm}><Icon name="send" size={20} />متابعة</button>
+      </>}>
         <div className="form">
           <Field label="النوع">
             <Seg label="نوع الرسالة" value={type} onChange={setType} options={Object.entries(TYPES).map(([k, t]) => [k, t.label])} />
@@ -308,14 +317,6 @@ function Compose({ open, onClose, onSent, cat }) {
           </Field>
 
           <div className="sep" />
-          {pv && (
-            <div className={`pv${pv.error ? ' err' : ''}`} role="status">
-              <Icon name={pv.error ? 'alert' : 'users'} size={20} />
-              {pv.error ? pv.error : <span>ستصل إلى <b className="num">{fmtNum(pv.count)}</b> جهاز (ممن ثبّتوا التطبيق وفعّلوا الإشعارات)</span>}
-            </div>
-          )}
-          <button type="button" className="ghost" onClick={preview} disabled={pvBusy}><Icon name="eye" size={20} />{pvBusy ? 'جارٍ الحساب…' : 'معاينة عدد المستلمين'}</button>
-          <button type="button" className="primary" onClick={goConfirm}><Icon name="send" size={20} />متابعة</button>
         </div>
       </Sheet>
 

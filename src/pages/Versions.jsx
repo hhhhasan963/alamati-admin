@@ -113,7 +113,9 @@ function Editor({ form, onClose, existing, latest, onSaved }) {
 
   return (
     <>
-      <Sheet open onClose={onClose} title={f.isNew ? 'إصدار جديد' : `الإصدار ${f.name}`} tall>
+      <Sheet open onClose={onClose} title={f.isNew ? 'إصدار جديد' : `الإصدار ${f.name}`} tall footer={
+        <button className="primary" onClick={submit} disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'حفظ'}</button>
+      }>
         <div className="form">
           <div className="row2">
             <Field label="رقم الإصدار (versionCode)" error={errs.code} hint={f.isNew && latest ? `الأحدث الآن: ${latest}` : undefined}>
@@ -152,7 +154,6 @@ function Editor({ form, onClose, existing, latest, onSaved }) {
             </div>
           </Field>
 
-          <button className="primary" onClick={submit} disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'حفظ'}</button>
         </div>
       </Sheet>
 
