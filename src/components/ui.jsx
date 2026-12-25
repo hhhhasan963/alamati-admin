@@ -1,16 +1,68 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import logo from '../assets/logo.png';
 import Icon from './Icon.jsx';
 
-// ===== هيرو الصفحة (بطاقة متدرجة كما في التطبيق) =====
+// ===== هيرو الصفحة (بنفس هيدر التطبيق: بطاقة عائمة متدرجة تصغر إلى شريط مثبّت عند التمرير) =====
+const BAR = 56; // ارتفاع الشريط بعد التصغير
 export function Hero({ title, sub, actions, home = false }) {
+  const ref = useRef(null);
+  const sig = `${title}|${sub}|${home}`;
+
+  useLayoutEffect(() => {
+    const h = ref.current;
+    if (!h) return undefined;
+    const t = h.querySelector('h1');
+    let H = 0;
+    let dy = 0;
+    let gut = 16;
+    let raf = 0;
+    const measure = () => {
+      h.style.height = '';
+      h.style.marginBottom = '';
+      t.style.transform = '';
+      H = h.offsetHeight;
+      gut = parseFloat(getComputedStyle(h.parentElement).paddingLeft) || 16;
+      const hb = h.getBoundingClientRect();
+      const tb = t.getBoundingClientRect();
+      dy = BAR / 2 - (tb.top - hb.top + tb.height / 2);
+      apply();
+    };
+    const apply = () => {
+      raf = 0;
+      if (H < BAR + 20) return;
+      const y = Math.max(0, window.scrollY);
+      const range = H - BAR;
+      const p = Math.min(1, y / range);
+      h.style.height = H - Math.min(y, range) + 'px';
+      h.style.marginBottom = Math.min(y, range) + 'px'; // يبقى تخطيط ما تحتها ثابتاً أثناء التصغير
+      h.style.marginInline = `${-gut * p}px`;
+      const tr = 24 * (1 - p);
+      const br = 24 - 8 * p;
+      h.style.borderRadius = `${tr}px ${tr}px ${br}px ${br}px`;
+      h.style.setProperty('--p', p);
+      t.style.transform = `translateY(${dy * p}px) scale(${1 - 0.22 * p})`;
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(apply);
+    };
+    measure();
+    document.fonts?.ready?.then(measure);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', measure);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', measure);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [sig]);
+
   return (
-    <header className={`hero${home ? ' home' : ''}`}>
+    <header className={`hero${home ? ' home' : ''}`} ref={ref}>
       {actions && <div className="hero-actions">{actions}</div>}
       <div className="hero-body">
         {home && <img className="hero-logo" src={logo} alt="" />}
         <h1>{title}</h1>
-        {sub && <p>{sub}</p>}
+        {sub && <p><bdi>{sub}</bdi></p>}
       </div>
     </header>
   );
