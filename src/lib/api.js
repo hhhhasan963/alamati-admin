@@ -112,6 +112,20 @@ export async function rpc(name, params = {}) {
   if (!res.ok) {
     const missing = res.status === 404 || j?.code === 'PGRST202';
     if (/forbidden/i.test(j?.message || '')) throw new ApiError('ليس لديك صلاحية لهذا الإجراء.', { status: 403, code: 'forbidden' });
+    const known = {
+      rate_limited: 'تجاوزت حد الإرسال (20 رسالة في الساعة). حاول لاحقاً.',
+      bad_schedule: 'موعد الجدولة يجب أن يكون خلال 90 يوماً.',
+      bad_expiry: 'تاريخ الانتهاء يجب أن يكون بعد موعد الإرسال.',
+      bad_years: 'قيمة السنة غير صحيحة.',
+      bad_students: 'صيغة الأرقام الجامعية غير صحيحة.',
+      user_not_found: 'لا يوجد حساب بهذا البريد. أنشئه أولاً من Supabase ثم أضِفه هنا.',
+      cannot_remove_self: 'لا يمكنك إزالة نفسك.',
+      last_admin: 'لا يمكن إزالة آخر مشرف.',
+      bad_code: 'رقم الإصدار غير صحيح.',
+      bad_links: 'الروابط يجب أن تبدأ بـ https.',
+    };
+    const k = Object.keys(known).find((x) => (j?.message || '').includes(x));
+    if (k) throw new ApiError(known[k], { status: res.status, code: k });
     throw new ApiError(missing ? `الدالة ${name} غير مثبّتة على الخادم بعد.` : j?.message || `خطأ من الخادم (${res.status})`, { status: res.status, code: j?.code || '', missing });
   }
   return j;

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import logo from '../assets/logo.png';
 import Icon from '../components/Icon.jsx';
 import { Badge, Field } from '../components/ui.jsx';
-import { DEMO } from '../config.js';
+import { DEMO, PANEL_VERSION } from '../config.js';
 import { errText, login } from '../lib/api.js';
 
 export default function Login({ onDone }) {
@@ -49,6 +49,7 @@ export default function Login({ onDone }) {
         </Field>
         <button className="primary" type="submit" disabled={busy}>{busy ? 'جارٍ الدخول…' : 'تسجيل الدخول'}</button>
       </div>
+      <p className="field-h" style={{ textAlign: 'center' }} dir="ltr">{PANEL_VERSION}</p>
     </form>
   );
 }

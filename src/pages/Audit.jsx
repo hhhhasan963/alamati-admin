@@ -1,0 +1,69 @@
+import { useEffect, useState } from 'react';
+import Icon from '../components/Icon.jsx';
+import { Badge, Empty, ErrorBox, Hero, HeroBtn, Skeleton } from '../components/ui.jsx';
+import { errText, rpc } from '../lib/api.js';
+import { fmtDateTime, toMs } from '../lib/util.js';
+
+const PAGE = 50;
+const ACTIONS = {
+  'message.send': ['أرسل رسالة', 'send', 't-ok'],
+  'message.schedule': ['جدول رسالة', 'send', 't-ex'],
+  'message.release': ['نُشرت رسالة مجدولة', 'send', 't-ex'],
+  'message.recall': ['سحب رسالة', 'trash', 't-fail'],
+  'version.save': ['حفظ إصدار', 'tag', 't-gd'],
+  'admin.add': ['أضاف مشرفاً', 'user', 't-vg'],
+  'admin.remove': ['أزال مشرفاً', 'user', 't-fail'],
+  'device.unbind': ['ألغى ربط جهاز', 'phone', 't-fail'],
+};
+
+// ملخص مقروء لتفاصيل الإجراء
+function detail(a) {
+  const d = a.detail || {};
+  const parts = [];
+  if (d.title) parts.push(`«${d.title}»`);
+  if (a.action.startsWith('version')) parts.push(`${d.name || ''}${d.mandatory ? ' · إجباري' : ''}${d.allowed === false ? ' · محظور' : ''}`);
+  if (typeof d.recipients === 'number' && d.recipients > 0) parts.push(`${d.recipients} جهاز`);
+  if (d.scheduled_at) parts.push(`موعد: ${fmtDateTime(toMs(d.scheduled_at))}`);
+  if (a.action === 'device.unbind') parts.push(`الطالب ${a.target}`);
+  if (a.action.startsWith('admin.')) parts.push(a.target);
+  return parts.filter(Boolean).join(' · ');
+}
+
+export default function Audit({ go }) {
+  const [st, setSt] = useState({ rows: [], loading: true, more: false, error: null });
+
+  const load = async (before) => {
+    setSt((s) => ({ ...s, loading: true, error: null }));
+    try {
+      const r = (await rpc('admin_audit', { p_limit: PAGE, p_before: before ?? null })) || [];
+      setSt((s) => ({ rows: before ? [...s.rows, ...r] : r, loading: false, more: r.length >= PAGE, error: null }));
+    } catch (e) {
+      setSt((s) => ({ ...s, loading: false, error: e }));
+    }
+  };
+  useEffect(() => { load(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <div className="page">
+      <Hero title="سجل التدقيق" sub="من فعل ماذا ومتى" back={() => go('/more')} actions={<HeroBtn icon="refresh" label="تحديث" onClick={() => load(null)} disabled={st.loading} spin={st.loading} />} />
+      {st.loading && !st.rows.length && <Skeleton rows={4} h={72} />}
+      {st.error && !st.rows.length && <ErrorBox text={st.error.missing ? 'الدالة admin_audit غير مثبّتة بعد.' : errText(st.error)} onRetry={() => load(null)} />}
+      {!st.loading && !st.error && st.rows.length === 0 && <Empty icon="eye" title="السجل فارغ">ستظهر هنا الإجراءات الإدارية.</Empty>}
+      {st.rows.map((a) => {
+        const [label, icon, cls] = ACTIONS[a.action] || [a.action, 'alert', 'gray'];
+        const info = detail(a);
+        return (
+          <div className="card arow" key={a.id}>
+            <span className={`ico ${cls}`}><Icon name={icon} size={18} /></span>
+            <div className="grow">
+              <div className="msg-top" style={{ justifyContent: 'flex-start', gap: 8 }}><b>{label}</b><Badge cls="gray"><bdi>{fmtDateTime(toMs(a.at))}</bdi></Badge></div>
+              {info && <div className="field-h" style={{ overflowWrap: 'anywhere' }}>{info}</div>}
+              <div className="field-h" dir="ltr" style={{ textAlign: 'start' }}>{a.admin_email}</div>
+            </div>
+          </div>
+        );
+      })}
+      {st.more && <button className="ghost" disabled={st.loading} onClick={() => load(st.rows[st.rows.length - 1].id)}>{st.loading ? 'جارٍ التحميل…' : 'عرض الأقدم'}</button>}
+    </div>
+  );
+}

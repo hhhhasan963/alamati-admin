@@ -1,6 +1,6 @@
 // Service worker بسيط: يخزّن «هيكل» اللوحة فقط ليفتح بسرعة وبدون شبكة.
 // لا يخزّن أي طلب إلى الخادم (Supabase) ولا أي بيانات: كل ما يخص الحساب والرسائل يأتي حياً دائماً.
-const CACHE = 'alamati-admin-shell-v1';
+const CACHE = 'alamati-admin-shell-v2';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './manifest.webmanifest', './icon-192.png'])).then(() => self.skipWaiting()));

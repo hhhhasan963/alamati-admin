@@ -6,7 +6,9 @@ import { fmtNum, useLoad } from '../lib/util.js';
 const STATS = [
   ['bound_devices', 'الأجهزة المرتبطة', 'phone', 't-vg'],
   ['push_devices', 'أجهزة الإشعارات', 'bell', 't-ex'],
+  ['active_7d', 'نشطة آخر 7 أيام', 'users', 't-ok'],
   ['messages_7d', 'رسائل آخر 7 أيام', 'mail', 't-ok'],
+  ['scheduled', 'رسائل مجدولة', 'send', 't-ex'],
   ['latest_version', 'آخر إصدار', 'tag', 't-gd'],
 ];
 
@@ -21,7 +23,7 @@ export default function Dashboard({ go }) {
       <Hero home title="لوحة التحكم" sub={getSession()?.email} actions={<HeroBtn icon="refresh" label="تحديث" onClick={st.reload} disabled={st.loading} spin={st.loading} />} />
 
       <div className="quick">
-        <button className="qbtn" onClick={() => go('/messages')}><span className="ico"><Icon name="send" /></span>رسالة جديدة</button>
+        <button className="qbtn" onClick={() => go('/messages')}><span className="ico"><Icon name="send" /></span>الرسائل</button>
         <button className="qbtn" onClick={() => go('/versions')}><span className="ico"><Icon name="tag" /></span>الإصدارات</button>
       </div>
 
@@ -33,7 +35,7 @@ export default function Dashboard({ go }) {
       {d && (
         <>
           <div className="stats">
-            {STATS.map(([k, label, icon, cls]) => (
+            {STATS.filter(([k]) => d[k] !== undefined).map(([k, label, icon, cls]) => (
               <div key={k} className={`stat ${cls}`}>
                 <span className="ico"><Icon name={icon} size={20} /></span>
                 <b className="num">{typeof d[k] === 'number' ? fmtNum(d[k]) : d[k] ?? '—'}</b>
@@ -43,7 +45,7 @@ export default function Dashboard({ go }) {
           </div>
           {versions.length > 0 && (
             <section className="card">
-              <h2>الإصدارات المستعملة</h2>
+              <h2>الإصدارات المستعملة (أجهزة)</h2>
               <div className="bars">
                 {versions.map((v) => (
                   <div className="bar" key={v.name}>
@@ -53,6 +55,7 @@ export default function Dashboard({ go }) {
                   </div>
                 ))}
               </div>
+              <p className="field-h" style={{ marginTop: 10 }}>يُحدَّث إصدار كل جهاز عند فتحه للتطبيق. «غير معروف» أجهزة لم تفتح التطبيق بعد تفعيل التتبع.</p>
             </section>
           )}
         </>

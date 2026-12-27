@@ -9,4 +9,4 @@ export const CATALOG_VER = 28;
 // وضع تجريبي ببيانات وهمية (لا يتصل بالخادم): npm run dev:demo أو build:demo
 export const DEMO = import.meta.env.VITE_DEMO === '1';
 
-export const PANEL_VERSION = '0.1.0';
+export { PANEL_VERSION } from './version.js';

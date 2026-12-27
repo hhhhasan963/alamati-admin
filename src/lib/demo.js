@@ -1,13 +1,33 @@
 // خادم وهمي للتجربة والتصميم: يعمل في المتصفح فقط ويحفظ في localStorage. لا يتصل بأي خادم.
-const KEY = 'alamati-admin.demo.v1';
+const KEY = 'alamati-admin.demo.v2';
 const day = 86400000;
 
 const seed = () => ({
   messages: [
+    { id: 'm0', type: 'announcement', title: 'تذكير بموعد التسجيل', body: 'آخر موعد للتسجيل يوم الخميس القادم.', created_at: Date.now() - 600000, scheduled_at: Date.now() + 20 * 3600000, released_at: null, push: true, dept_ids: null, years: [1], students: null, expires_at: null, recipients: 0 },
     { id: 'm1', type: 'exam', title: 'موعد امتحانات الفصل الأول', body: 'تبدأ الامتحانات يوم الأحد القادم. راجعوا برنامج الامتحانات المنشور على موقع الكلية.', created_at: Date.now() - 2 * 3600000, push: true, dept_ids: [11, 12], years: [3], students: null, expires_at: null, recipients: 412 },
     { id: 'm2', type: 'announcement', title: 'صيانة مجدولة للتطبيق', body: 'سيتوقف التطبيق لدقائق ليلة الجمعة لأعمال الصيانة.', created_at: Date.now() - day, push: true, dept_ids: null, years: null, students: null, expires_at: null, recipients: 3180 },
     { id: 'm3', type: 'update', title: 'تحديث جديد V0.29', body: 'يتضمن إشعارات العلامات وتحسينات في السرعة.', created_at: Date.now() - 3 * day, push: false, dept_ids: null, years: null, students: null, expires_at: Date.now() + 5 * day, recipients: 0 },
     { id: 'm4', type: 'announcement', title: 'رسالة لطالب محدد', body: 'يرجى مراجعة شؤون الطلاب لاستكمال الأوراق.', created_at: Date.now() - 6 * day, push: true, dept_ids: null, years: null, students: ['11:20231045'], expires_at: null, recipients: 1 },
+  ],
+  audit: [
+    { id: 4, at: Date.now() - 3600000, admin_email: 'admin@example.com', action: 'message.send', target: 'm1', detail: { title: 'موعد امتحانات الفصل الأول', recipients: 412 } },
+    { id: 3, at: Date.now() - day, admin_email: 'admin@example.com', action: 'version.save', target: '28', detail: { name: 'V0.28', allowed: true, mandatory: false } },
+    { id: 2, at: Date.now() - 2 * day, admin_email: 'admin@example.com', action: 'device.unbind', target: '11:20231045', detail: { device: 'a1b2c3' } },
+    { id: 1, at: Date.now() - 5 * day, admin_email: 'admin@example.com', action: 'admin.add', target: 'sara@example.com', detail: null },
+  ],
+  admins: [
+    { user_id: 'u1', email: 'admin@example.com', note: 'المالك', created_at: Date.now() - 40 * day, last_sign_in_at: Date.now() - 600000, me: true },
+    { user_id: 'u2', email: 'sara@example.com', note: 'مشرفة الامتحانات', created_at: Date.now() - 5 * day, last_sign_in_at: Date.now() - 2 * day, me: false },
+  ],
+  students: [
+    { dept: 11, uid: 20231045, name: 'أحمد محمد العلي', devices: 2, push: 1, last_seen: Date.now() - 3600000 },
+    { dept: 11, uid: 20231046, name: 'ليلى حسن الأحمد', devices: 1, push: 1, last_seen: Date.now() - 2 * day },
+    { dept: 12, uid: 20221310, name: 'محمد خالد درويش', devices: 0, push: 0, last_seen: null },
+  ],
+  devices: [
+    { id: 'a1b2c3d4e5', short: 'a1b2c3', created_at: Date.now() - 30 * day, last_seen: Date.now() - 3600000, version: 'V0.28', push: true },
+    { id: 'f6e5d4c3b2', short: 'f6e5d4', created_at: Date.now() - 80 * day, last_seen: Date.now() - 20 * day, version: 'V0.24', push: false },
   ],
   versions: [
     { code: 28, name: 'V0.28', allowed: true, mandatory: false, links: { 'تنزيل مباشر': 'https://example.com/alamati-lite-v0.28.apk' }, notes: 'إشعارات العلامات وتحسينات.', created_at: Date.now() - 2 * day },
@@ -56,18 +76,22 @@ export async function rpc(name, p = {}) {
     case 'app_whoami':
       return { admin: true };
     case 'admin_stats':
-      return { bound_devices: 3412, push_devices: 2780, messages_7d: db.messages.length, latest_version: 'V0.28', versions: [{ name: 'V0.28', count: 1840 }, { name: 'V0.27', count: 1210 }, { name: 'V0.24', count: 362 }] };
+      return { bound_devices: 3412, push_devices: 2780, active_7d: 2150, messages_7d: db.messages.length, scheduled: db.messages.filter((m) => m.scheduled_at && !m.released_at).length, latest_version: 'V0.28', versions: [{ name: 'V0.28', count: 1840 }, { name: 'V0.27', count: 1010 }, { name: 'V0.24', count: 362 }, { name: 'غير معروف', count: 200 }] };
     case 'admin_list':
       return [...db.messages].sort((a, b) => b.created_at - a.created_at);
     case 'admin_preview':
       return { count: audienceCount(p) };
     case 'admin_send': {
-      const m = { id: 'm' + Date.now(), type: p.p_type, title: p.p_title, body: p.p_body, created_at: Date.now(), push: p.p_push, dept_ids: p.p_dept_ids, years: p.p_years, students: p.p_students, expires_at: p.p_expires ? Date.parse(p.p_expires) : null, recipients: p.p_push ? audienceCount(p) : 0 };
+      const sched = p.p_scheduled ? Date.parse(p.p_scheduled) : null;
+      const later = sched && sched > Date.now() + 30000;
+      const m = { scheduled_at: later ? sched : null, released_at: later ? null : Date.now(), id: 'm' + Date.now(), type: p.p_type, title: p.p_title, body: p.p_body, created_at: Date.now(), push: p.p_push, dept_ids: p.p_dept_ids, years: p.p_years, students: p.p_students, expires_at: p.p_expires ? Date.parse(p.p_expires) : null, recipients: p.p_push && !later ? audienceCount(p) : 0 };
       db.messages.unshift(m);
+      db.audit.unshift({ id: Date.now(), at: Date.now(), admin_email: 'admin@example.com', action: later ? 'message.schedule' : 'message.send', target: m.id, detail: { title: m.title, recipients: m.recipients } });
       persist();
-      return { status: 'ok', id: m.id };
+      return { status: later ? 'scheduled' : 'ok', id: m.id };
     }
     case 'admin_recall':
+      db.audit.unshift({ id: Date.now(), at: Date.now(), admin_email: 'admin@example.com', action: 'message.recall', target: p.p_id, detail: { title: db.messages.find((m) => m.id === p.p_id)?.title } });
       db.messages = db.messages.filter((m) => m.id !== p.p_id);
       persist();
       return { status: 'ok' };
@@ -81,6 +105,34 @@ export async function rpc(name, p = {}) {
       persist();
       return { status: 'ok' };
     }
+    case 'admin_audit':
+      return db.audit.filter((a) => !p.p_before || a.id < p.p_before).slice(0, p.p_limit || 50);
+    case 'admin_admins':
+      return db.admins;
+    case 'admin_admin_add':
+      if (!/sara|admin|@/.test(p.p_email)) throw Object.assign(new Error('لا يوجد حساب بهذا البريد.'), { name: 'ApiError' });
+      db.admins.push({ user_id: 'u' + Date.now(), email: p.p_email, note: p.p_note, created_at: Date.now(), last_sign_in_at: null, me: false });
+      db.audit.unshift({ id: Date.now(), at: Date.now(), admin_email: 'admin@example.com', action: 'admin.add', target: p.p_email, detail: null });
+      persist();
+      return { status: 'ok' };
+    case 'admin_admin_remove': {
+      const a = db.admins.find((x) => x.user_id === p.p_user_id);
+      db.admins = db.admins.filter((x) => x.user_id !== p.p_user_id);
+      db.audit.unshift({ id: Date.now(), at: Date.now(), admin_email: 'admin@example.com', action: 'admin.remove', target: a?.email, detail: null });
+      persist();
+      return { status: 'ok' };
+    }
+    case 'admin_students': {
+      const q = String(p.p_q || '');
+      return db.students.filter((s) => (!p.p_dept || s.dept === p.p_dept) && (/^\d+$/.test(q) ? String(s.uid).includes(q) : s.name.includes(q)));
+    }
+    case 'admin_student_devices':
+      return db.devices;
+    case 'admin_unbind':
+      db.devices = db.devices.filter((d) => d.id !== p.p_device);
+      db.audit.unshift({ id: Date.now(), at: Date.now(), admin_email: 'admin@example.com', action: 'device.unbind', target: '11:20231045', detail: { device: p.p_device.slice(0, 6) } });
+      persist();
+      return { status: 'ok' };
     default:
       throw Object.assign(new Error('demo: unknown ' + name), { name: 'ApiError', missing: true });
   }

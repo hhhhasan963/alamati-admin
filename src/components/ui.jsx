@@ -4,7 +4,7 @@ import Icon from './Icon.jsx';
 
 // ===== هيرو الصفحة (بنفس هيدر التطبيق: بطاقة عائمة متدرجة تصغر إلى شريط مثبّت عند التمرير) =====
 const BAR = 56; // ارتفاع الشريط بعد التصغير
-export function Hero({ title, sub, actions, home = false }) {
+export function Hero({ title, sub, actions, home = false, back }) {
   const ref = useRef(null);
   const sig = `${title}|${sub}|${home}`;
 
@@ -58,6 +58,7 @@ export function Hero({ title, sub, actions, home = false }) {
 
   return (
     <header className={`hero${home ? ' home' : ''}`} ref={ref}>
+      {back && <button className="hchip hero-back" onClick={back} aria-label="رجوع" title="رجوع"><Icon name="chev" size={20} /></button>}
       {actions && <div className="hero-actions">{actions}</div>}
       <div className="hero-body">
         {home && <img className="hero-logo" src={logo} alt="" />}

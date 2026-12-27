@@ -4,22 +4,42 @@ import Icon from './components/Icon.jsx';
 import { ErrorBox, Skeleton } from './components/ui.jsx';
 import { DEMO } from './config.js';
 import { errText, hasSession, logout, rpc } from './lib/api.js';
+import { PANEL_VERSION } from './config.js';
+import Admins from './pages/Admins.jsx';
+import Audit from './pages/Audit.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Login from './pages/Login.jsx';
 import Messages from './pages/Messages.jsx';
+import More from './pages/More.jsx';
 import Settings from './pages/Settings.jsx';
+import Students from './pages/Students.jsx';
 import Versions from './pages/Versions.jsx';
 
+// الصفحات: [المسار، الاسم، الأيقونة، الصفحة]
+const PAGES = [
+  ['/', 'الرئيسية', 'home', Dashboard],
+  ['/messages', 'الرسائل', 'mail', Messages],
+  ['/students', 'الطلاب', 'users', Students],
+  ['/versions', 'الإصدارات', 'phone', Versions],
+  ['/admins', 'المشرفون', 'user', Admins],
+  ['/audit', 'سجل التدقيق', 'eye', Audit],
+  ['/settings', 'الإعدادات', 'gear', Settings],
+];
+const MORE_PATHS = ['/more', '/admins', '/audit', '/settings'];
+// شريط الجوال السفلي: 4 أقسام + «المزيد» (يضم المشرفين والسجل والإعدادات)
 const TABS = [
   ['/', 'الرئيسية', 'home'],
   ['/messages', 'الرسائل', 'mail'],
+  ['/students', 'الطلاب', 'users'],
   ['/versions', 'الإصدارات', 'phone'],
-  ['/settings', 'الإعدادات', 'gear'],
+  ['/more', 'المزيد', 'gear'],
 ];
+const KNOWN = [...PAGES.map(([p]) => p), '/more'];
+const tabOn = (tab, path) => (tab === '/more' ? MORE_PATHS.includes(path) : tab === path);
 
 const readPath = () => {
   const p = location.hash.slice(1) || '/';
-  return TABS.some(([path]) => path === p) ? p : '/';
+  return KNOWN.includes(p) ? p : '/';
 };
 
 function usePath() {
@@ -88,17 +108,18 @@ export default function App() {
     );
   }
 
-  const Page = { '/': Dashboard, '/messages': Messages, '/versions': Versions, '/settings': Settings }[path];
+  const Page = path === '/more' ? More : PAGES.find(([p]) => p === path)[3];
   return (
     <div className="shell">
       <nav className="sidenav" aria-label="التنقل">
         <div className="brand"><img src={logo} alt="" /><span>إدارة علاماتي</span></div>
-        {TABS.map(([p, label, icon]) => (
+        {PAGES.map(([p, label, icon]) => (
           <button key={p} className="nav" aria-current={path === p ? 'page' : undefined} onClick={() => go(p)}>
             <Icon name={icon} size={22} />{label}
           </button>
         ))}
         <div className="grow" />
+        <span className="ver" dir="ltr">{PANEL_VERSION}</span>
         <button className="nav" onClick={signOut}><Icon name="logout" size={22} />تسجيل الخروج</button>
       </nav>
       <main className="content">
@@ -106,7 +127,7 @@ export default function App() {
       </main>
       <nav className="tabbar" aria-label="التنقل">
         {TABS.map(([p, label, icon]) => (
-          <button key={p} className="tab" aria-current={path === p ? 'page' : undefined} onClick={() => go(p)}>
+          <button key={p} className="tab" aria-current={tabOn(p, path) ? 'page' : undefined} onClick={() => go(p)}>
             <Icon name={icon} size={24} />{label}
           </button>
         ))}

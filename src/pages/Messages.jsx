@@ -4,6 +4,7 @@ import Sheet, { ConfirmSheet } from '../components/Sheet.jsx';
 import { Badge, Chip, Empty, ErrorBox, Field, Hero, HeroBtn, Seg, Skeleton, Switch, useToast } from '../components/ui.jsx';
 import { errText, rpc } from '../lib/api.js';
 import { deptName, useCatalog } from '../lib/catalog.js';
+import { takeHandoff } from '../lib/handoff.js';
 import { fmtDateTime, fmtNum, toMs, TYPES, useLoad, YEARS } from '../lib/util.js';
 
 const TITLE_MAX = 60;
@@ -27,15 +28,25 @@ export default function Messages() {
   const [view, setView] = useState(null); // رسالة معروضة
   const [recall, setRecall] = useState(null); // رسالة قيد السحب
   const [busy, setBusy] = useState(false);
+  const [preset, setPreset] = useState(null); // طالب محدد قادم من صفحة الطلاب
+
+  useEffect(() => {
+    const h = takeHandoff();
+    if (h) { setPreset(h); setCompose(true); }
+  }, []);
 
   const items = list.data || [];
-  const shown = useMemo(() => (filter === 'all' ? items : items.filter((m) => m.type === filter)), [items, filter]);
+  const isSched = (m) => !!m.scheduled_at && !m.released_at;
+  const shown = useMemo(
+    () => (filter === 'all' ? items : filter === 'sched' ? items.filter(isSched) : items.filter((m) => m.type === filter)),
+    [items, filter]
+  );
 
   const doRecall = async () => {
     setBusy(true);
     try {
       await rpc('admin_recall', { p_id: recall.id });
-      toast('تم سحب الرسالة من صندوق الرسائل.');
+      toast(isSched(recall) ? 'أُلغيت الرسالة المجدولة.' : 'تم سحب الرسالة من صندوق الرسائل.');
       setRecall(null);
       setView(null);
       list.reload();
@@ -52,6 +63,7 @@ export default function Messages() {
 
       <div className="chips" role="group" aria-label="تصفية حسب النوع">
         <Chip on={filter === 'all'} onClick={() => setFilter('all')} count={items.length}>الكل</Chip>
+        {items.some(isSched) && <Chip on={filter === 'sched'} onClick={() => setFilter('sched')} count={items.filter(isSched).length}>مجدولة</Chip>}
         {Object.entries(TYPES).map(([k, t]) => (
           <Chip key={k} on={filter === k} onClick={() => setFilter(k)} count={items.filter((m) => m.type === k).length}>{t.label}</Chip>
         ))}
@@ -66,8 +78,8 @@ export default function Messages() {
         return (
           <button key={m.id} className="msg" onClick={() => setView(m)}>
             <div className="msg-top">
-              <Badge cls={t.cls}>{t.label}</Badge>
-              <span className="meta"><span><bdi>{fmtDateTime(toMs(m.created_at))}</bdi></span></span>
+              <span className="msg-badges"><Badge cls={t.cls}>{t.label}</Badge>{isSched(m) && <Badge cls="t-ex"><Icon name="send" size={13} />مجدولة</Badge>}</span>
+              <span className="meta"><span><bdi>{fmtDateTime(toMs(isSched(m) ? m.scheduled_at : m.created_at))}</bdi></span></span>
             </div>
             <h3>{m.title}</h3>
             <p>{m.body}</p>
@@ -81,7 +93,7 @@ export default function Messages() {
 
       <button className="fab" onClick={() => setCompose(true)}><Icon name="plus" size={22} />رسالة جديدة</button>
 
-      <Compose open={compose} onClose={() => setCompose(false)} onSent={() => { setCompose(false); list.reload(); }} cat={cat} />
+      <Compose open={compose} preset={preset} onClose={() => { setCompose(false); setPreset(null); }} onSent={() => { setCompose(false); setPreset(null); list.reload(); }} cat={cat} />
 
       <Sheet open={!!view} onClose={() => setView(null)} title="تفاصيل الرسالة">
         {view && (
@@ -91,18 +103,20 @@ export default function Messages() {
             <p style={{ whiteSpace: 'pre-line', lineHeight: 1.8, fontWeight: 600 }}>{view.body}</p>
             <div className="sum">
               <div><span>الجمهور</span><b>{audienceText(view, cat.list)}</b></div>
-              <div><span>أُرسلت</span><b><bdi>{fmtDateTime(toMs(view.created_at))}</bdi></b></div>
+              {isSched(view)
+                ? <div><span>موعد الإرسال</span><b><bdi>{fmtDateTime(toMs(view.scheduled_at))}</bdi></b></div>
+                : <div><span>أُرسلت</span><b><bdi>{fmtDateTime(toMs(view.released_at || view.created_at))}</bdi></b></div>}
               <div><span>إشعار</span><b>{view.push ? `نعم${view.recipients ? ` (${fmtNum(view.recipients)} جهاز)` : ''}` : 'لا، في الصندوق فقط'}</b></div>
               <div><span>تنتهي</span><b>{view.expires_at ? <bdi>{fmtDateTime(toMs(view.expires_at))}</bdi> : 'لا تنتهي'}</b></div>
             </div>
-            <p className="field-h">سحب الرسالة يخفيها من صندوق الرسائل في التطبيق، لكنه لا يسحب إشعاراً وصل فعلاً إلى الجهاز.</p>
-            <button className="ghost danger" onClick={() => setRecall(view)}><Icon name="trash" size={20} />سحب الرسالة</button>
+            <p className="field-h">{isSched(view) ? 'الرسالة لم تُرسل بعد. إلغاؤها يمنع إرسالها نهائياً.' : 'سحب الرسالة يخفيها من صندوق الرسائل في التطبيق، لكنه لا يسحب إشعاراً وصل فعلاً إلى الجهاز.'}</p>
+            <button className="ghost danger" onClick={() => setRecall(view)}><Icon name="trash" size={20} />{isSched(view) ? 'إلغاء الجدولة' : 'سحب الرسالة'}</button>
           </>
         )}
       </Sheet>
 
-      <ConfirmSheet open={!!recall} title="سحب الرسالة؟" confirmLabel="سحب" danger busy={busy} onConfirm={doRecall} onClose={() => setRecall(null)}>
-        سيتم إخفاء «{recall?.title}» من صندوق الرسائل لدى المستخدمين.
+      <ConfirmSheet open={!!recall} title={recall && isSched(recall) ? 'إلغاء الجدولة؟' : 'سحب الرسالة؟'} confirmLabel={recall && isSched(recall) ? 'إلغاء الجدولة' : 'سحب'} danger busy={busy} onConfirm={doRecall} onClose={() => setRecall(null)}>
+        {recall && isSched(recall) ? `لن تُرسل «${recall.title}» في موعدها.` : `سيتم إخفاء «${recall?.title}» من صندوق الرسائل لدى المستخدمين.`}
       </ConfirmSheet>
     </div>
   );
@@ -111,7 +125,7 @@ export default function Messages() {
 // ===================== إنشاء رسالة =====================
 const EXPIRES = [['none', 'بلا انتهاء'], ['1', 'يوم'], ['7', 'أسبوع'], ['30', 'شهر']];
 
-function Compose({ open, onClose, onSent, cat }) {
+function Compose({ open, onClose, onSent, cat, preset }) {
   const toast = useToast();
   const [type, setType] = useState('announcement');
   const [title, setTitle] = useState('');
@@ -124,6 +138,8 @@ function Compose({ open, onClose, onSent, cat }) {
   const [sNums, setSNums] = useState('');
   const [push, setPush] = useState(true);
   const [expires, setExpires] = useState('none');
+  const [when, setWhen] = useState('now'); // now | later
+  const [at, setAt] = useState(''); // قيمة datetime-local
   const [openF, setOpenF] = useState(null);
   const [errs, setErrs] = useState({});
   const [pv, setPv] = useState(null); // {count} | {error}
@@ -135,14 +151,17 @@ function Compose({ open, onClose, onSent, cat }) {
   useEffect(() => {
     if (!open) return;
     setType('announcement'); setTitle(''); setBody(''); setMode('all'); setDepts([]); setYears([]); setStudents([]);
-    setSDept(''); setSNums(''); setPush(true); setExpires('none'); setErrs({}); setPv(null); setConfirm(false); setWord('');
+    setSDept(''); setSNums(''); setPush(true); setExpires('none'); setWhen('now'); setAt(''); setErrs({}); setPv(null); setConfirm(false); setWord('');
     setOpenF(cat.list[0]?.id ?? null);
+    if (preset) { setMode('students'); setStudents([preset]); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   // أي تغيير في الجمهور يُبطل المعاينة
   useEffect(() => setPv(null), [mode, depts, years, students]);
 
+  const later = when === 'later';
+  const schedMs = later && at ? new Date(at).getTime() : NaN;
   const toggle = (arr, set, v) => set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
   const payload = () => ({
     p_type: type,
@@ -152,7 +171,8 @@ function Compose({ open, onClose, onSent, cat }) {
     p_years: mode === 'groups' && years.length ? years : null,
     p_students: mode === 'students' ? students : null,
     p_push: push,
-    p_expires: expires === 'none' ? null : new Date(Date.now() + Number(expires) * 86400000).toISOString(),
+    p_expires: expires === 'none' ? null : new Date((later ? schedMs : Date.now()) + Number(expires) * 86400000).toISOString(),
+    p_scheduled: later ? new Date(schedMs).toISOString() : null,
   });
 
   const addStudents = () => {
@@ -170,6 +190,11 @@ function Compose({ open, onClose, onSent, cat }) {
     if (!body.trim()) e.body = 'اكتب نص الرسالة.';
     if (mode === 'groups' && !depts.length && !years.length) e.audience = 'اختر قسماً أو سنة واحدة على الأقل، أو غيّر الجمهور إلى «الكل».';
     if (mode === 'students' && !students.length) e.audience = 'أضف طالباً واحداً على الأقل.';
+    if (later) {
+      if (!Number.isFinite(schedMs)) e.when = 'اختر تاريخ الإرسال ووقته.';
+      else if (schedMs < Date.now() + 60000) e.when = 'الموعد يجب أن يكون بعد دقيقة على الأقل من الآن.';
+      else if (schedMs > Date.now() + 90 * 86400000) e.when = 'الحد الأقصى للجدولة 90 يوماً.';
+    }
     setErrs(e);
     return !Object.keys(e).length;
   };
@@ -199,7 +224,7 @@ function Compose({ open, onClose, onSent, cat }) {
     setBusy(true);
     try {
       await rpc('admin_send', payload());
-      toast(push ? 'تم الإرسال.' : 'تمت إضافة الرسالة إلى الصندوق.');
+      toast(later ? 'تمت جدولة الرسالة.' : push ? 'تم الإرسال.' : 'تمت إضافة الرسالة إلى الصندوق.');
       setConfirm(false);
       onSent();
     } catch (e) {
@@ -312,6 +337,12 @@ function Compose({ open, onClose, onSent, cat }) {
             <div><b>إرسال إشعار أيضاً</b><small>وإلا تظهر في صندوق الرسائل فقط دون تنبيه.</small></div>
             <Switch checked={push} onChange={setPush} label="إرسال إشعار" />
           </div>
+          <Field label="وقت الإرسال" error={errs.when} hint={later ? 'يُحسب المستلمون وقت الإرسال لا الآن. الدقة تقريبية (نحو نصف دقيقة).' : undefined}>
+            <Seg label="وقت الإرسال" value={when} onChange={setWhen} options={[['now', 'الآن'], ['later', 'مجدولة']]} />
+          </Field>
+          {later && (
+            <input className="inp" type="datetime-local" dir="ltr" value={at} onChange={(e) => setAt(e.target.value)} aria-label="موعد الإرسال" />
+          )}
           <Field label="مدة بقاء الرسالة">
             <Seg label="مدة البقاء" value={expires} onChange={setExpires} options={EXPIRES} />
           </Field>
@@ -320,12 +351,13 @@ function Compose({ open, onClose, onSent, cat }) {
         </div>
       </Sheet>
 
-      <ConfirmSheet open={confirm} title="تأكيد الإرسال" confirmLabel={push ? 'إرسال الآن' : 'نشر في الصندوق'} busy={busy} disabled={needWord && word.trim() !== 'تأكيد'} onConfirm={send} onClose={() => setConfirm(false)}>
+      <ConfirmSheet open={confirm} title="تأكيد الإرسال" confirmLabel={later ? 'جدولة' : push ? 'إرسال الآن' : 'نشر في الصندوق'} busy={busy} disabled={needWord && word.trim() !== 'تأكيد'} onConfirm={send} onClose={() => setConfirm(false)}>
         <div className="sum">
           <div><span>النوع</span><b>{TYPES[type].label}</b></div>
           <div><span>العنوان</span><b>{title.trim()}</b></div>
           <div><span>الجمهور</span><b>{audience}</b></div>
           <div><span>الإشعار</span><b>{push ? 'نعم' : 'لا'}</b></div>
+          <div><span>الوقت</span><b>{later && Number.isFinite(schedMs) ? <bdi>{fmtDateTime(schedMs)}</bdi> : 'الآن'}</b></div>
           <div><span>المستلمون</span><b className="num">{pvBusy ? 'جارٍ الحساب…' : pv?.error ? 'غير معروف' : pv ? fmtNum(pv.count) : '—'}</b></div>
         </div>
         <p style={{ whiteSpace: 'pre-line', color: 'var(--muted)' }}>{body.trim()}</p>

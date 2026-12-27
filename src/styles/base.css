@@ -58,7 +58,7 @@ bdi,.num{unicode-bidi:isolate}
 .page{display:flex;flex-direction:column;gap:14px;animation:rise .3s ease backwards}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
-.tabbar{position:fixed;inset:auto 0 0 0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);background:var(--bar);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1.5px solid var(--line);padding-bottom:var(--sab)}
+.tabbar{position:fixed;inset:auto 0 0 0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bar);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1.5px solid var(--line);padding-bottom:var(--sab)}
 .tab{display:grid;justify-items:center;align-content:center;gap:2px;height:var(--tabh);background:none;border:0;color:var(--muted);font-weight:700;font-size:.72rem;position:relative}
 .tab svg{transition:transform .15s}
 .tab[aria-current="page"]{color:var(--accent-ink)}
@@ -76,6 +76,7 @@ bdi,.num{unicode-bidi:isolate}
   .sidenav button.nav:hover{background:var(--card2)}
   .sidenav button.nav[aria-current="page"]{background:var(--chip);color:var(--accent-ink)}
   .sidenav .grow{flex:1}
+  .sidenav .ver{padding:4px 12px;color:var(--muted);font-weight:800;font-size:.8rem}
   .content{margin-inline-start:248px;max-width:none;padding:24px 28px 40px}
   .page{max-width:860px;margin-inline:auto}
 }
@@ -246,3 +247,19 @@ input.inp::placeholder,textarea.inp::placeholder{color:var(--muted);opacity:.7}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== إضافات v0.01 ===== */
+.hero-back{position:absolute;z-index:3;inset-inline-start:10px;top:8px;height:40px;width:40px;border-radius:14px}
+.hero-back svg{transform:scaleX(-1)}
+.hero:not(.home) .hero-body{padding-inline:64px}
+.msg-badges{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.lico{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--chip);color:var(--accent-ink);flex:none}
+.arow{display:flex;gap:12px;align-items:flex-start}
+.arow .grow{flex:1;min-width:0;display:grid;gap:4px}
+.arow .ico{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;flex:none}
+.clog{margin:0;padding-inline-start:20px;display:grid;gap:6px;line-height:1.7;font-weight:600}
+.sidenav .nav{width:100%}
+input.inp[type="datetime-local"]{min-height:52px}
+@media (max-width:359px){.tab{font-size:.66rem}}
+.arow .ico{background:var(--cbg);color:var(--ct)}
+.badge{white-space:nowrap}
