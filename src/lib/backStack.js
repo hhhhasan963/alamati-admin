@@ -4,13 +4,27 @@ const stack = [];
 let skip = 0;
 
 // حارس أساسي: مدخل تاريخ إضافي يمتص أول ضغطة رجوع، فنقرّر نحن ما يحدث بدل الخروج الفوري.
-// نافذة مفتوحة ← تُغلق. صفحة غير الرئيسية ← الرئيسية. الرئيسية ← تنبيه ثم خروج عند الضغطة الثانية.
+// نافذة مفتوحة ← تُغلق. صفحة فرعية ← أمها. صفحة رئيسية لقسم ← الرئيسية. الرئيسية ← تنبيه ثم خروج عند الضغطة الثانية.
+// ملاحظة: أندرويد يتجاهل مدخلات pushState التي لا يسبقها لمس من المستخدم، لذا نضيف الحارس عند أول لمسة وبعد كل استهلاك له.
+const PARENT = { '/admins': '/more', '/audit': '/more', '/settings': '/more' };
 let warnedAt = 0;
-// المسار الحالي نتتبعه بأنفسنا: مدخل الحارس الأساسي قد يحمل جزء # قديماً بعد التنقل.
-let cur = location.hash.slice(1) || '/';
-const home = () => cur === '/';
-const guard = () => history.pushState({ guard: 1 }, '');
+let cur = location.hash.slice(1) || '/'; // نتتبّع المسار بأنفسنا: مدخل الحارس الأساسي قد يحمل # قديماً
+const hasGuard = () => !!history.state?.guard;
+const guard = () => {
+  if (!hasGuard()) history.pushState({ guard: 1 }, '');
+};
 guard();
+['pointerdown', 'touchstart', 'keydown'].forEach((ev) => window.addEventListener(ev, guard, { capture: true, passive: true }));
+
+// تنقّل بلا إضافة سجل ولا إطلاق popstate، مع إبلاغ التطبيق عبر hashchange
+function setPath(path) {
+  cur = path;
+  history.replaceState(history.state, '', '#' + path);
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+}
+export const navigate = (path) => {
+  if (path !== cur) setPath(path);
+};
 
 window.addEventListener('popstate', () => {
   if (skip > 0) {
@@ -20,13 +34,9 @@ window.addEventListener('popstate', () => {
   const top = stack.pop();
   if (top) return top.fn();
   // لا نوافذ مفتوحة: هذه ضغطة رجوع على الصفحة نفسها
-  if (!home()) {
+  if (cur !== '/') {
     guard();
-    cur = '/';
-    if ((location.hash.slice(1) || '/') !== '/') {
-      skip += 1;
-      location.replace('#/');
-    }
+    setPath(PARENT[cur] || '/');
     return;
   }
   if (Date.now() - warnedAt < 2500) {
@@ -40,9 +50,10 @@ window.addEventListener('popstate', () => {
 });
 
 export function pushBack(fn) {
+  guard();
   const item = { fn };
   stack.push(item);
-  history.pushState({ sheet: stack.length }, '');
+  history.pushState({ sheet: stack.length, guard: 1 }, '');
   return () => {
     const i = stack.indexOf(item);
     if (i < 0) return; // أُغلقت بزر الرجوع (أُزيلت من popstate)
@@ -50,12 +61,4 @@ export function pushBack(fn) {
     skip += 1;
     history.back();
   };
-}
-
-// تنقّل داخلي بين الأقسام: لا يضيف سجلاً، لكن المتصفح يطلق popstate عند تغيّر الجزء بعد # فنتجاهله.
-export function navigate(path) {
-  cur = path;
-  if ((location.hash.slice(1) || '/') === path) return;
-  skip += 1;
-  location.replace('#' + path);
 }
