@@ -13,8 +13,9 @@ const hasGuard = () => !!history.state?.guard;
 const guard = () => {
   if (!hasGuard()) history.pushState({ guard: 1 }, '');
 };
-guard();
-['pointerdown', 'touchstart', 'keydown'].forEach((ev) => window.addEventListener(ev, guard, { capture: true, passive: true }));
+// لا نضيف الحارس عند التحميل (قبل أي لمس سيُعدّه أندرويد مدخلاً يُتخطّى)؛ نضيفه بعد لمسة فعلية.
+// pointerdown/touchstart لا يُحسبان «تفاعلاً» في كروم لمسياً، أما touchend/pointerup/click فيُحسب.
+['pointerup', 'touchend', 'click', 'keydown'].forEach((ev) => window.addEventListener(ev, guard, { capture: true, passive: true }));
 
 // تنقّل بلا إضافة سجل ولا إطلاق popstate، مع إبلاغ التطبيق عبر hashchange
 function setPath(path) {
