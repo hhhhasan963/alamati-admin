@@ -3,6 +3,7 @@ import logo from './assets/logo.png';
 import Icon from './components/Icon.jsx';
 import { ErrorBox, Skeleton } from './components/ui.jsx';
 import { DEMO } from './config.js';
+import { navigate } from './lib/backStack.js';
 import { errText, hasSession, logout, rpc } from './lib/api.js';
 import { PANEL_VERSION } from './config.js';
 import Admins from './pages/Admins.jsx';
@@ -50,7 +51,7 @@ function usePath() {
     return () => window.removeEventListener('hashchange', on);
   }, []);
   // التبديل بين الأقسام لا يضيف سجلاً في تاريخ المتصفح (حتى لا يتراكم زر الرجوع)
-  const go = useCallback((p) => location.replace('#' + p), []);
+  const go = useCallback((p) => navigate(p), []);
   return [path, go];
 }
 

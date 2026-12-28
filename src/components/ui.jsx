@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import logo from '../assets/logo.png';
 import Icon from './Icon.jsx';
 
@@ -148,6 +148,11 @@ export function ToastProvider({ children }) {
     setT({ text, kind, k: Date.now() });
     timer.current = setTimeout(() => setT(null), 3800);
   }, []);
+  useEffect(() => {
+    const on = (e) => show(e.detail, 'ok');
+    window.addEventListener('app-toast', on);
+    return () => window.removeEventListener('app-toast', on);
+  }, [show]);
   const value = useMemo(() => show, [show]);
   return (
     <ToastCtx.Provider value={value}>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/base.css';
+import './lib/backStack.js';
 import App from './App.jsx';
 import { SettingsProvider } from './lib/settings.js';
 import { ToastProvider } from './components/ui.jsx';
