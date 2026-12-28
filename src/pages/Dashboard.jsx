@@ -17,8 +17,6 @@ export default function Dashboard({ go }) {
   const d = st.data;
   const versions = Array.isArray(d?.versions) ? d.versions : [];
   const max = Math.max(1, ...versions.map((v) => v.count || 0));
-  const opens = Array.isArray(d?.opens) ? d.opens : [];
-  const omax = Math.max(1, ...opens.map((v) => v.count || 0));
 
   return (
     <div className="page">
@@ -57,22 +55,7 @@ export default function Dashboard({ go }) {
                   </div>
                 ))}
               </div>
-              <p className="field-h" style={{ marginTop: 10 }}>يُسجَّل إصدار الجهاز عندما يجلب التطبيق علاماته أو يفعّل الإشعارات، لذا قد تبقى أجهزة «غير معروف» حتى يحدث ذلك.</p>
-            </section>
-          )}
-          {opens.length > 0 && (
-            <section className="card">
-              <h2>فتحات التطبيق آخر 7 أيام</h2>
-              <div className="bars">
-                {opens.map((v) => (
-                  <div className="bar" key={v.name}>
-                    <bdi dir="ltr">{v.name}</bdi>
-                    <span className="track"><span className="fill" style={{ width: `${Math.max(3, ((v.count || 0) / omax) * 100)}%` }} /></span>
-                    <span className="n num">{fmtNum(v.count)}</span>
-                  </div>
-                ))}
-              </div>
-              <p className="field-h" style={{ marginTop: 10 }}>عدد مرات فتح التطبيق لكل إصدار (وليس عدد الأجهزة). يبدأ العدّ من تفعيله ولا يشمل ما قبله.</p>
+              <p className="field-h" style={{ marginTop: 10 }}>يُسجَّل إصدار كل جهاز عند ربطه أو جلب علاماته أو تفعيل إشعاراته، وبشكل دقيق عند فتح التطبيق بعد أن يضيف المطوّر نبضة الفتح. حتى ذلك الحين قد يظهر «غير معروف».</p>
             </section>
           )}
         </>

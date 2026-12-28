@@ -76,7 +76,7 @@ export async function rpc(name, p = {}) {
     case 'app_whoami':
       return { admin: true };
     case 'admin_stats':
-      return { bound_devices: 3412, push_devices: 2780, active_7d: 2150, messages_7d: db.messages.length, scheduled: db.messages.filter((m) => m.scheduled_at && !m.released_at).length, latest_version: 'V0.28', opens: [{ name: 'V0.28', count: 5210 }, { name: 'V0.27', count: 2630 }, { name: 'V0.24', count: 410 }], versions: [{ name: 'V0.28', count: 1840 }, { name: 'V0.27', count: 1010 }, { name: 'V0.24', count: 362 }, { name: 'غير معروف', count: 200 }] };
+      return { bound_devices: 3412, push_devices: 2780, active_7d: 2150, messages_7d: db.messages.length, scheduled: db.messages.filter((m) => m.scheduled_at && !m.released_at).length, latest_version: 'V0.28', versions: [{ name: 'V0.28', count: 1840 }, { name: 'V0.27', count: 1010 }, { name: 'V0.24', count: 362 }, { name: 'غير معروف', count: 200 }] };
     case 'admin_list':
       return [...db.messages].sort((a, b) => b.created_at - a.created_at);
     case 'admin_preview':
