@@ -103,6 +103,7 @@ Deno.serve(async (req) => {
     const all = new Set<number>(rows.map((r) => r.queue_id));
     const retry = new Set<number>();
     const dead = new Set<string>();
+    const invalidIds = new Set<number>();
     let sent = 0, cursor = 0;
     const worker = async () => {
       while (cursor < rows.length) {
@@ -110,13 +111,14 @@ Deno.serve(async (req) => {
         if (Date.now() - started > 100000) { retry.add(r.queue_id); continue; }
         const res = await send(message(r));
         if (res === 'ok') sent++;
-        else if (res === 'invalid') dead.add(r.token);
+        else if (res === 'invalid') { dead.add(r.token); invalidIds.add(r.queue_id); }
         else retry.add(r.queue_id);
       }
     };
     await Promise.all(Array.from({ length: Math.min(25, rows.length) }, worker));
-    const done = [...all].filter((id) => !retry.has(id));
+    const done = [...all].filter((id) => !retry.has(id) && !invalidIds.has(id));
     if (done.length) await rpc('msg_done', { p_ids: done });
+    if (invalidIds.size) await rpc('msg_fail', { p_ids: [...invalidIds], p_result: 'invalid' });
     if (retry.size) await rpc('msg_retry', { p_ids: [...retry] });
     if (dead.size) await rpc('notify_drop_tokens', { p_tokens: [...dead] });
     return json({ status: 'ok', claimed: all.size, sent, retried: retry.size, dropped_tokens: dead.size });

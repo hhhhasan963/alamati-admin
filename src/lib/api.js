@@ -122,6 +122,11 @@ export async function rpc(name, params = {}) {
       cannot_remove_self: 'لا يمكنك إزالة نفسك.',
       last_admin: 'لا يمكن إزالة آخر مشرف.',
       bad_code: 'رقم الإصدار غير صحيح.',
+      no_test_student: 'حدّد رقمك الجامعي للتجربة أولاً من الإعدادات.',
+      no_test_device: 'لا يوجد جهاز مفعّل للإشعارات لهذا الرقم الجامعي.',
+      student_not_found: 'لا يوجد طالب بهذا الرقم في هذا القسم.',
+      not_editable: 'لا يمكن تعديل هذه الرسالة (أُرسلت أو أُلغيت).',
+      too_many_templates: 'وصلت إلى حد 50 قالباً. احذف بعضها.',
       bad_links: 'الروابط يجب أن تبدأ بـ https.',
     };
     const k = Object.keys(known).find((x) => (j?.message || '').includes(x));

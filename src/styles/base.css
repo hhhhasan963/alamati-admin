@@ -263,3 +263,7 @@ input.inp[type="datetime-local"]{min-height:52px}
 @media (max-width:359px){.tab{font-size:.66rem}}
 .arow .ico{background:var(--cbg);color:var(--ct)}
 .badge{white-space:nowrap}
+.tpl-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.msg.tpl{grid-template-columns:1fr auto;align-items:center;gap:10px}
+.tpl-pick{display:grid;gap:6px;text-align:start;color:inherit;min-width:0}
+.tpl-pick p{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

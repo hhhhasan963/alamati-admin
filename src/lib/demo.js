@@ -36,11 +36,17 @@ const seed = () => ({
   ],
 });
 
+const seedExtra = (d) => {
+  d.templates ??= [{ id: 't1', name: 'تذكير بالامتحانات', type: 'exam', title: 'تذكير: الامتحانات قريباً', body: 'نذكّركم باقتراب موعد الامتحانات. بالتوفيق للجميع.' }];
+  d.me ??= { test_student: null };
+  d.messages.forEach((m) => { if (m.push && m.released_at !== null && !m.stats) m.stats = { ok: Math.max(0, (m.recipients || 0) - 3), invalid: m.recipients ? 2 : 0, failed: m.recipients ? 1 : 0, pending: 0 }; });
+};
 let db;
 try {
   db = JSON.parse(localStorage.getItem(KEY) || 'null');
 } catch {}
 db ??= seed();
+seedExtra(db);
 const persist = () => {
   try {
     localStorage.setItem(KEY, JSON.stringify(db));
@@ -95,6 +101,32 @@ export async function rpc(name, p = {}) {
       db.messages = db.messages.filter((m) => m.id !== p.p_id);
       persist();
       return { status: 'ok' };
+    case 'admin_templates':
+      return db.templates;
+    case 'admin_template_save':
+      db.templates.unshift({ id: 't' + Date.now(), name: p.p_name, type: p.p_type, title: p.p_title, body: p.p_body });
+      persist();
+      return { status: 'ok' };
+    case 'admin_template_delete':
+      db.templates = db.templates.filter((t) => t.id !== p.p_id);
+      persist();
+      return { status: 'ok' };
+    case 'admin_update_scheduled': {
+      const m = db.messages.find((x) => x.id === p.p_id);
+      if (!m || m.released_at) throw Object.assign(new Error('لا يمكن تعديل هذه الرسالة (أُرسلت أو أُلغيت).'), { name: 'ApiError' });
+      Object.assign(m, { type: p.p_type, title: p.p_title, body: p.p_body, dept_ids: p.p_dept_ids, years: p.p_years, students: p.p_students, push: p.p_push, expires_at: p.p_expires ? Date.parse(p.p_expires) : null, scheduled_at: Date.parse(p.p_scheduled) });
+      persist();
+      return { status: 'ok' };
+    }
+    case 'admin_me':
+      return db.me;
+    case 'admin_set_test_student':
+      db.me.test_student = p.p_dept ? `${p.p_dept}:${p.p_uid}` : null;
+      persist();
+      return { status: 'ok', test_student: db.me.test_student };
+    case 'admin_send_test':
+      if (!db.me.test_student) throw Object.assign(new Error('حدّد رقمك الجامعي للتجربة أولاً من الإعدادات.'), { name: 'ApiError' });
+      return { status: 'ok', recipients: 1 };
     case 'admin_versions':
       return [...db.versions].sort((a, b) => b.code - a.code);
     case 'admin_version_save': {

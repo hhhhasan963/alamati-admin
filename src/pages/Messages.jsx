@@ -29,6 +29,7 @@ export default function Messages() {
   const [recall, setRecall] = useState(null); // رسالة قيد السحب
   const [busy, setBusy] = useState(false);
   const [preset, setPreset] = useState(null); // طالب محدد قادم من صفحة الطلاب
+  const [edit, setEdit] = useState(null); // رسالة مجدولة قيد التعديل
 
   useEffect(() => {
     const h = takeHandoff();
@@ -93,7 +94,7 @@ export default function Messages() {
 
       <button className="fab" onClick={() => setCompose(true)}><Icon name="plus" size={22} />رسالة جديدة</button>
 
-      <Compose open={compose} preset={preset} onClose={() => { setCompose(false); setPreset(null); }} onSent={() => { setCompose(false); setPreset(null); list.reload(); }} cat={cat} />
+      <Compose open={compose} preset={preset} edit={edit} onClose={() => { setCompose(false); setPreset(null); setEdit(null); }} onSent={() => { setCompose(false); setPreset(null); setEdit(null); list.reload(); }} cat={cat} />
 
       <Sheet open={!!view} onClose={() => setView(null)} title="تفاصيل الرسالة">
         {view && (
@@ -109,7 +110,9 @@ export default function Messages() {
               <div><span>إشعار</span><b>{view.push ? `نعم${view.recipients ? ` (${fmtNum(view.recipients)} جهاز)` : ''}` : 'لا، في الصندوق فقط'}</b></div>
               <div><span>تنتهي</span><b>{view.expires_at ? <bdi>{fmtDateTime(toMs(view.expires_at))}</bdi> : 'لا تنتهي'}</b></div>
             </div>
+            {!isSched(view) && view.push && view.stats && <SendStats s={view.stats} />}
             <p className="field-h">{isSched(view) ? 'الرسالة لم تُرسل بعد. إلغاؤها يمنع إرسالها نهائياً.' : 'سحب الرسالة يخفيها من صندوق الرسائل في التطبيق، لكنه لا يسحب إشعاراً وصل فعلاً إلى الجهاز.'}</p>
+            {isSched(view) && <button className="ghost" onClick={() => { setEdit(view); setView(null); setCompose(true); }}><Icon name="edit" size={20} />تعديل الرسالة</button>}
             <button className="ghost danger" onClick={() => setRecall(view)}><Icon name="trash" size={20} />{isSched(view) ? 'إلغاء الجدولة' : 'سحب الرسالة'}</button>
           </>
         )}
@@ -122,10 +125,49 @@ export default function Messages() {
   );
 }
 
+function SendStats({ s }) {
+  const rows = [['وصلت إلى FCM', s.ok, ''], ['رمز غير صالح (جهاز لم يعد يستقبل)', s.invalid, 'warn'], ['فشلت', s.failed, 'warn'], ['قيد الإرسال', s.pending, '']].filter(([, n]) => n > 0);
+  if (!rows.length) return null;
+  return (
+    <div className="sum" aria-label="نتيجة الإرسال">
+      <div><span><b>نتيجة الإرسال</b></span><b /></div>
+      {rows.map(([l, n]) => <div key={l}><span>{l}</span><b className="num">{fmtNum(n)}</b></div>)}
+    </div>
+  );
+}
+
 // ===================== إنشاء رسالة =====================
 const EXPIRES = [['none', 'بلا انتهاء'], ['1', 'يوم'], ['7', 'أسبوع'], ['30', 'شهر']];
 
-function Compose({ open, onClose, onSent, cat, preset }) {
+function Templates({ open, onClose, onPick }) {
+  const toast = useToast();
+  const [items, setItems] = useState(null);
+  const [err, setErr] = useState('');
+  const load = () => rpc('admin_templates').then((r) => { setItems(r || []); setErr(''); }).catch((e) => setErr(errText(e)));
+  useEffect(() => { if (open) { setItems(null); load(); } }, [open]); // eslint-disable-line
+  const del = async (t) => {
+    try { await rpc('admin_template_delete', { p_id: t.id }); toast('حُذف القالب.'); load(); } catch (e) { toast(errText(e), 'err'); }
+  };
+  return (
+    <Sheet open={open} onClose={onClose} title="القوالب" tall>
+      {err && <ErrorBox text={err} onRetry={load} />}
+      {!err && !items && <Skeleton rows={2} h={72} />}
+      {items && !items.length && <Empty icon="mail" title="لا توجد قوالب">اكتب رسالة ثم اضغط «حفظ كقالب».</Empty>}
+      {(items || []).map((t) => (
+        <div className="msg tpl" key={t.id}>
+          <button type="button" className="tpl-pick" onClick={() => onPick(t)}>
+            <div className="msg-top"><Badge cls={(TYPES[t.type] || {}).cls}>{(TYPES[t.type] || { label: t.type }).label}</Badge></div>
+            <h3>{t.name}</h3>
+            <p>{t.title}</p>
+          </button>
+          <button type="button" className="ghost danger" onClick={() => del(t)} aria-label="حذف القالب"><Icon name="trash" size={18} /></button>
+        </div>
+      ))}
+    </Sheet>
+  );
+}
+
+function Compose({ open, onClose, onSent, cat, preset, edit }) {
   const toast = useToast();
   const [type, setType] = useState('announcement');
   const [title, setTitle] = useState('');
@@ -147,13 +189,32 @@ function Compose({ open, onClose, onSent, cat, preset }) {
   const [confirm, setConfirm] = useState(false);
   const [word, setWord] = useState('');
   const [busy, setBusy] = useState(false);
+  const [tplOpen, setTplOpen] = useState(false);
+  const [tplName, setTplName] = useState(null); // null = مغلق
+  const [testBusy, setTestBusy] = useState(false);
+  const [keepExp, setKeepExp] = useState(null); // موعد انتهاء محفوظ لا يطابق الخيارات
 
   useEffect(() => {
     if (!open) return;
     setType('announcement'); setTitle(''); setBody(''); setMode('all'); setDepts([]); setYears([]); setStudents([]);
     setSDept(''); setSNums(''); setPush(true); setExpires('none'); setWhen('now'); setAt(''); setErrs({}); setPv(null); setConfirm(false); setWord('');
     setOpenF(cat.list[0]?.id ?? null);
+    setKeepExp(null);
     if (preset) { setMode('students'); setStudents([preset]); }
+    if (edit) {
+      setType(edit.type); setTitle(edit.title); setBody(edit.body); setPush(!!edit.push);
+      setMode(edit.students?.length ? 'students' : edit.dept_ids?.length || edit.years?.length ? 'groups' : 'all');
+      setDepts(edit.dept_ids || []); setYears(edit.years || []); setStudents(edit.students || []);
+      setWhen('later');
+      const d = new Date(toMs(edit.scheduled_at));
+      const z = (n) => String(n).padStart(2, '0');
+      setAt(`${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`);
+      if (edit.expires_at) {
+        const days = Math.round((toMs(edit.expires_at) - toMs(edit.scheduled_at)) / 86400000);
+        if (['1', '7', '30'].includes(String(days))) setExpires(String(days));
+        else { setKeepExp(toMs(edit.expires_at)); setExpires('keep'); }
+      }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -171,7 +232,7 @@ function Compose({ open, onClose, onSent, cat, preset }) {
     p_years: mode === 'groups' && years.length ? years : null,
     p_students: mode === 'students' ? students : null,
     p_push: push,
-    p_expires: expires === 'none' ? null : new Date((later ? schedMs : Date.now()) + Number(expires) * 86400000).toISOString(),
+    p_expires: expires === 'none' ? null : expires === 'keep' ? new Date(keepExp).toISOString() : new Date((later ? schedMs : Date.now()) + Number(expires) * 86400000).toISOString(),
     p_scheduled: later ? new Date(schedMs).toISOString() : null,
   });
 
@@ -223,6 +284,14 @@ function Compose({ open, onClose, onSent, cat, preset }) {
   const send = async () => {
     setBusy(true);
     try {
+      if (edit) {
+        const { p_type, p_title, p_body, p_dept_ids, p_years, p_students, p_push, p_expires, p_scheduled } = payload();
+        await rpc('admin_update_scheduled', { p_id: edit.id, p_type, p_title, p_body, p_dept_ids, p_years, p_students, p_push, p_expires, p_scheduled });
+        toast('تم حفظ التعديلات.');
+        setConfirm(false);
+        onSent();
+        return;
+      }
       await rpc('admin_send', payload());
       toast(later ? 'تمت جدولة الرسالة.' : push ? 'تم الإرسال.' : 'تمت إضافة الرسالة إلى الصندوق.');
       setConfirm(false);
@@ -234,12 +303,42 @@ function Compose({ open, onClose, onSent, cat, preset }) {
     }
   };
 
-  const needWord = mode === 'all' && push;
+  const sendTest = async () => {
+    const e = {};
+    if (title.trim().length < 3) e.title = 'العنوان قصير جداً.';
+    if (!body.trim()) e.body = 'اكتب نص الرسالة.';
+    setErrs(e);
+    if (Object.keys(e).length) return;
+    setTestBusy(true);
+    try {
+      const r = await rpc('admin_send_test', { p_type: type, p_title: title.trim(), p_body: body.trim() });
+      toast(`أُرسلت نسخة تجريبية إلى ${fmtNum(r?.recipients ?? 1)} من أجهزتك.`);
+    } catch (er) {
+      toast(errText(er), 'err');
+    } finally {
+      setTestBusy(false);
+    }
+  };
+
+  const saveTpl = async () => {
+    const n = (tplName || '').trim();
+    if (n.length < 2) return toast('اكتب اسماً للقالب.', 'err');
+    if (title.trim().length < 3 || !body.trim()) return toast('اكتب العنوان والنص أولاً.', 'err');
+    try {
+      await rpc('admin_template_save', { p_id: null, p_name: n, p_type: type, p_title: title.trim(), p_body: body.trim() });
+      toast('حُفظ القالب.');
+      setTplName(null);
+    } catch (er) {
+      toast(errText(er), 'err');
+    }
+  };
+
+  const needWord = mode === 'all' && push && !edit;
   const audience = audienceText({ dept_ids: mode === 'groups' ? depts : null, years: mode === 'groups' ? years : null, students: mode === 'students' ? students : null }, cat.list);
 
   return (
     <>
-      <Sheet open={open} onClose={onClose} title="رسالة جديدة" tall footer={<>
+      <Sheet open={open} onClose={onClose} title={edit ? 'تعديل رسالة مجدولة' : 'رسالة جديدة'} tall footer={<>
           {pv && (
             <div className={`pv${pv.error ? ' err' : ''}`} role="status">
               <Icon name={pv.error ? 'alert' : 'users'} size={20} />
@@ -247,9 +346,15 @@ function Compose({ open, onClose, onSent, cat, preset }) {
             </div>
           )}
           <button type="button" className="ghost" onClick={preview} disabled={pvBusy}><Icon name="eye" size={20} />{pvBusy ? 'جارٍ الحساب…' : 'معاينة العدد'}</button>
-          <button type="button" className="primary" onClick={goConfirm}><Icon name="send" size={20} />متابعة</button>
+          <button type="button" className="primary" onClick={goConfirm}><Icon name="send" size={20} />{edit ? 'حفظ التعديل' : 'متابعة'}</button>
       </>}>
         <div className="form">
+          {!edit && (
+            <div className="tpl-row">
+              <button type="button" className="ghost" onClick={() => setTplOpen(true)}><Icon name="mail" size={20} />القوالب</button>
+              <button type="button" className="ghost" onClick={() => setTplName('')}><Icon name="plus" size={20} />حفظ كقالب</button>
+            </div>
+          )}
           <Field label="النوع">
             <Seg label="نوع الرسالة" value={type} onChange={setType} options={Object.entries(TYPES).map(([k, t]) => [k, t.label])} />
           </Field>
@@ -344,14 +449,29 @@ function Compose({ open, onClose, onSent, cat, preset }) {
             <input className="inp" type="datetime-local" dir="ltr" value={at} onChange={(e) => setAt(e.target.value)} aria-label="موعد الإرسال" />
           )}
           <Field label="مدة بقاء الرسالة">
-            <Seg label="مدة البقاء" value={expires} onChange={setExpires} options={EXPIRES} />
+            <Seg label="مدة البقاء" value={expires} onChange={setExpires} options={keepExp ? [...EXPIRES, ['keep', 'كما هو']] : EXPIRES} />
           </Field>
 
           <div className="sep" />
+          {!edit && (
+            <>
+              <button type="button" className="ghost" onClick={sendTest} disabled={testBusy}><Icon name="bell" size={20} />{testBusy ? 'جارٍ الإرسال…' : 'أرسل لي نسخة تجريبية'}</button>
+              <p className="field-h">تصل إلى جهازك أنت فقط (الرقم الجامعي المحدد في الإعدادات) ولا تظهر في القائمة.</p>
+            </>
+          )}
         </div>
       </Sheet>
 
-      <ConfirmSheet open={confirm} title="تأكيد الإرسال" confirmLabel={later ? 'جدولة' : push ? 'إرسال الآن' : 'نشر في الصندوق'} busy={busy} disabled={needWord && word.trim() !== 'تأكيد'} onConfirm={send} onClose={() => setConfirm(false)}>
+      <Templates open={tplOpen} onClose={() => setTplOpen(false)} onPick={(t) => { setType(t.type); setTitle(t.title); setBody(t.body); setTplOpen(false); }} />
+
+      <Sheet open={tplName !== null} onClose={() => setTplName(null)} title="حفظ كقالب">
+        <div className="form">
+          <Field label="اسم القالب"><input className="inp" value={tplName || ''} maxLength={40} onChange={(e) => setTplName(e.target.value)} placeholder="مثال: تذكير بالامتحانات" /></Field>
+          <button type="button" className="primary" onClick={saveTpl}>حفظ</button>
+        </div>
+      </Sheet>
+
+      <ConfirmSheet open={confirm} title="تأكيد الإرسال" confirmLabel={edit ? 'حفظ' : later ? 'جدولة' : push ? 'إرسال الآن' : 'نشر في الصندوق'} busy={busy} disabled={needWord && word.trim() !== 'تأكيد'} onConfirm={send} onClose={() => setConfirm(false)}>
         <div className="sum">
           <div><span>النوع</span><b>{TYPES[type].label}</b></div>
           <div><span>العنوان</span><b>{title.trim()}</b></div>
