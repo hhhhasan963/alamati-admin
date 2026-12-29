@@ -69,3 +69,7 @@ npx cap open android     # ثم Build ▸ APK من Android Studio
 
 ## خطوات مقترحة تالية
 تفعيل MFA، سجل تدقيق (من أرسل ماذا)، رسائل مجدولة، إدارة الأدمن من اللوحة، إحصاءات الإصدارات، إدارة الأقسام.
+
+## APK يقرأ من الموقع مباشرة
+`capacitor.config.json` يحوي `server.url` يشير إلى GitHub Pages، فالتطبيق يفتح الموقع الحي: أي رفع جديد يظهر دون إعادة بناء APK.
+البناء مرة واحدة: GitHub ← Actions ← «بناء APK» ← Run workflow، ثم حمّل `alamati-admin-apk` من نتيجة التشغيل.

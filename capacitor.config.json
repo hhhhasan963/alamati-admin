@@ -2,6 +2,11 @@
   "appId": "com.alamati_lite.admin",
   "appName": "علاماتي - الإدارة",
   "webDir": "dist",
-  "server": { "androidScheme": "https" },
+  "server": {
+    "url": "https://hhhhasan963.github.io/alamati-admin/",
+    "androidScheme": "https",
+    "allowNavigation": ["hhhhasan963.github.io", "*.supabase.co"],
+    "cleartext": false
+  },
   "android": { "allowMixedContent": false }
 }
