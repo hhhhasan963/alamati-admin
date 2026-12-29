@@ -9,3 +9,5 @@
 `notify-msg/index.ts` هي نسخة من الـ Edge Function المنشورة (تُرسل رسائل اللوحة عبر FCM).
 
 - v0.04: جداول/دوال القوالب والتعديل ونتائج الإرسال والإشعار التجريبي طُبّقت عبر migration `admin_panel_v4_templates_edit_results_test`، ونُشرت notify-msg محدّثة.
+
+- v0.07: migration `admin_panel_v5_inbox_stats_departments` (admin_msg_stats, admin_departments) و`panel_messages_mirror_to_app_inbox` (مشغّل msg_inbox_sync ينسخ الرسائل إلى app_private.inbox بنوع announce ويحذفها عند السحب).

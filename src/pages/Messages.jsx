@@ -5,7 +5,7 @@ import { Badge, Chip, Empty, ErrorBox, Field, Hero, HeroBtn, Seg, Skeleton, Swit
 import { errText, rpc } from '../lib/api.js';
 import { deptName, useCatalog } from '../lib/catalog.js';
 import { takeHandoff } from '../lib/handoff.js';
-import { fmtDateTime, fmtNum, toMs, TYPES, useLoad, YEARS } from '../lib/util.js';
+import { fmtDateTime, fmtNum, saveCsv, toMs, TYPES, useLoad, YEARS } from '../lib/util.js';
 
 const TITLE_MAX = 60;
 const BODY_MAX = 400;
@@ -23,6 +23,17 @@ export default function Messages() {
   const list = useLoad(() => rpc('admin_list', { p_limit: 100 }), []);
   const cat = useCatalog();
   const toast = useToast();
+  const exportCsv = async () => {
+    try {
+      const rows = (list.data || []).map((m) => {
+        const aud = m.students?.length ? `${m.students.length} طالب` : [m.dept_ids?.length ? `${m.dept_ids.length} قسم` : '', m.years?.length ? `سنوات: ${m.years.join('،')}` : ''].filter(Boolean).join(' · ') || 'الجميع';
+        const st = m.stats || {};
+        return [new Date(toMs(m.released_at || m.scheduled_at || m.created_at)).toISOString(), (TYPES[m.type] || { label: m.type }).label, m.title, m.body, aud, m.push ? 'نعم' : 'لا', m.recipients ?? '', st.ok ?? '', st.invalid ?? '', st.failed ?? '', m.released_at ? '' : 'مجدولة'];
+      });
+      await saveCsv('messages.csv', ['التاريخ', 'النوع', 'العنوان', 'النص', 'الجمهور', 'إشعار', 'المستلمون', 'وصلت', 'رمز غير صالح', 'فشلت', 'الحالة'], rows);
+      toast(`صُدّرت ${rows.length} رسالة.`);
+    } catch (e) { if (e?.name !== 'AbortError') toast(String(e?.message || e), 'err'); }
+  };
   const [filter, setFilter] = useState('all');
   const [compose, setCompose] = useState(false);
   const [view, setView] = useState(null); // رسالة معروضة
@@ -60,7 +71,7 @@ export default function Messages() {
 
   return (
     <div className="page has-fab">
-      <Hero title="الرسائل" sub="إعلانات وإشعارات للمستخدمين" actions={<HeroBtn icon="refresh" label="تحديث" onClick={list.reload} disabled={list.loading} spin={list.loading} />} />
+      <Hero title="الرسائل" sub="إعلانات وإشعارات للمستخدمين" actions={<><HeroBtn icon="download" label="تصدير CSV" onClick={exportCsv} disabled={!list.data?.length} /><HeroBtn icon="refresh" label="تحديث" onClick={list.reload} disabled={list.loading} spin={list.loading} /></>} />
 
       <div className="chips" role="group" aria-label="تصفية حسب النوع">
         <Chip on={filter === 'all'} onClick={() => setFilter('all')} count={items.length}>الكل</Chip>

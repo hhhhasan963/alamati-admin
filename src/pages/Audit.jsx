@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { Badge, Empty, ErrorBox, Hero, HeroBtn, Skeleton } from '../components/ui.jsx';
 import { errText, rpc } from '../lib/api.js';
-import { fmtDateTime, toMs } from '../lib/util.js';
+import { fmtDateTime, saveCsv, toMs } from '../lib/util.js';
+import { useToast } from '../components/ui.jsx';
 
 const PAGE = 50;
 const ACTIONS = {
@@ -30,7 +31,27 @@ function detail(a) {
 }
 
 export default function Audit({ go }) {
+  const toast = useToast();
   const [st, setSt] = useState({ rows: [], loading: true, more: false, error: null });
+  const [exp, setExp] = useState(false);
+  const exportCsv = async () => {
+    setExp(true);
+    try {
+      let all = [];
+      let before = null;
+      for (let i = 0; i < 20; i++) { // حتى 1000 سجل
+        const r = (await rpc('admin_audit', { p_limit: 50, p_before: before })) || [];
+        all = all.concat(r);
+        if (r.length < 50) break;
+        before = r[r.length - 1].id;
+      }
+      await saveCsv('audit-log.csv', ['التاريخ', 'المشرف', 'الإجراء', 'الهدف', 'التفاصيل'],
+        all.map((a) => [new Date(toMs(a.at)).toISOString(), a.admin_email, (ACTIONS[a.action] || [a.action])[0], a.target, detail(a)]));
+      toast(`صُدّر ${all.length} سجلاً.`);
+    } catch (e) {
+      if (e?.name !== 'AbortError') toast(errText(e), 'err');
+    } finally { setExp(false); }
+  };
 
   const load = async (before) => {
     setSt((s) => ({ ...s, loading: true, error: null }));
@@ -45,7 +66,7 @@ export default function Audit({ go }) {
 
   return (
     <div className="page">
-      <Hero title="سجل التدقيق" sub="من فعل ماذا ومتى" back={() => go('/more')} actions={<HeroBtn icon="refresh" label="تحديث" onClick={() => load(null)} disabled={st.loading} spin={st.loading} />} />
+      <Hero title="سجل التدقيق" sub="من فعل ماذا ومتى" back={() => go('/more')} actions={<><HeroBtn icon="download" label="تصدير CSV" onClick={exportCsv} disabled={exp || !st.rows.length} /><HeroBtn icon="refresh" label="تحديث" onClick={() => load(null)} disabled={st.loading} spin={st.loading} /></>} />
       {st.loading && !st.rows.length && <Skeleton rows={4} h={72} />}
       {st.error && !st.rows.length && <ErrorBox text={st.error.missing ? 'الدالة admin_audit غير مثبّتة بعد.' : errText(st.error)} onRetry={() => load(null)} />}
       {!st.loading && !st.error && st.rows.length === 0 && <Empty icon="eye" title="السجل فارغ">ستظهر هنا الإجراءات الإدارية.</Empty>}

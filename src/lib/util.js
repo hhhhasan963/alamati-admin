@@ -37,3 +37,25 @@ export function useLoad(fn, deps = []) {
   useEffect(reload, deps);
   return { ...state, reload };
 }
+
+// تصدير CSV (BOM ليفتح العربي صحيحاً في Excel). داخل تغليف أندرويد لا تعمل روابط التنزيل، فنستعمل المشاركة.
+export async function saveCsv(name, header, rows) {
+  const esc = (v) => {
+    let t = v == null ? '' : String(v);
+    if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; // يمنع تفسير الخلية كمعادلة
+    return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  };
+  const text = '\ufeff' + [header, ...rows].map((r) => r.map(esc).join(',')).join('\r\n');
+  const file = new File([text], name, { type: 'text/csv' });
+  if (window.Capacitor?.isNativePlatform?.() && navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file], title: name });
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}

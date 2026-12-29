@@ -3,6 +3,8 @@ import { Hero } from '../components/ui.jsx';
 import { PANEL_VERSION } from '../config.js';
 
 const ITEMS = [
+  ['/msgstats', 'إحصاءات الرسائل', 'الوصول وأفضل أوقات الإرسال', 'send'],
+  ['/departments', 'الأقسام', 'استخدام التطبيق في كل قسم', 'users'],
   ['/admins', 'المشرفون', 'إضافة المشرفين وإزالتهم', 'user'],
   ['/audit', 'سجل التدقيق', 'من أرسل ماذا ومتى', 'eye'],
   ['/settings', 'الإعدادات', 'المظهر والتثبيت وسجل التغييرات', 'gear'],

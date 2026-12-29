@@ -101,6 +101,11 @@ export async function rpc(name, p = {}) {
       db.messages = db.messages.filter((m) => m.id !== p.p_id);
       persist();
       return { status: 'ok' };
+    case 'admin_msg_stats':
+      return { totals: { messages: 6, ok: 2400, invalid: 90, failed: 12 }, by_hour: [0,0,0,0,0,0,0,1,2,3,5,4,2,1,0,1,2,6,3,1,0,0,0,0], by_dow: [3,5,2,4,6,1,0],
+        recent: [1,2,3,4,5].map((i) => ({ id: 'r' + i, title: ['تذكير التسجيل', 'نتائج المادة', 'موعد الامتحان', 'تحديث التطبيق', 'إعلان عام'][i - 1], at: Date.now() - i * 86400000, recipients: 500, ok: 480 - i * 20, invalid: i * 4, failed: i })) };
+    case 'admin_departments':
+      return [['اللغة العربية', 11919, 640, 410, 280], ['اللغة الانكليزية', 8259, 520, 400, 300], ['التاريخ', 4848, 90, 40, 30], ['الآثار', 953, 0, 0, 0]].map(([name, students, devices, push, active_7d], i) => ({ id: i + 1, name, faculty: 'كلية الآداب', students, devices, push, active_7d }));
     case 'admin_templates':
       return db.templates;
     case 'admin_template_save':
