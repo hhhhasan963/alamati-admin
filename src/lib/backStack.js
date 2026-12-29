@@ -8,10 +8,22 @@ let skip = 0;
 // ملاحظة: أندرويد يتجاهل مدخلات pushState التي لا يسبقها لمس من المستخدم، لذا نضيف الحارس عند أول لمسة وبعد كل استهلاك له.
 const PARENT = { '/admins': '/more', '/audit': '/more', '/settings': '/more' };
 let warnedAt = 0;
+// سجل تشخيص صغير (آخر 14 حدثاً) يُحفظ محلياً ويظهر في الإعدادات
+export const readLog = () => { try { return JSON.parse(localStorage.getItem('alamati-admin.backlog') || '[]'); } catch { return []; } };
+const note = (ev) => {
+  try {
+    const l = readLog();
+    l.push(`${new Date().toTimeString().slice(0, 8)} ${ev} p=${cur} len=${history.length} g=${history.state?.guard ? 1 : 0} st=${stack.length}`);
+    localStorage.setItem('alamati-admin.backlog', JSON.stringify(l.slice(-14)));
+  } catch { /* لا بأس */ }
+};
 let cur = location.hash.slice(1) || '/'; // نتتبّع المسار بأنفسنا: مدخل الحارس الأساسي قد يحمل # قديماً
 const hasGuard = () => !!history.state?.guard;
 const guard = () => {
-  if (!hasGuard()) history.pushState({ guard: 1 }, '');
+  if (!hasGuard()) {
+    history.pushState({ guard: 1 }, '');
+    note('guard+');
+  }
 };
 // لا نضيف الحارس عند التحميل (قبل أي لمس سيُعدّه أندرويد مدخلاً يُتخطّى)؛ نضيفه بعد لمسة فعلية.
 // pointerdown/touchstart لا يُحسبان «تفاعلاً» في كروم لمسياً، أما touchend/pointerup/click فيُحسب.
@@ -28,6 +40,7 @@ export const navigate = (path) => {
 };
 
 window.addEventListener('popstate', () => {
+  note('pop');
   if (skip > 0) {
     skip -= 1;
     return;

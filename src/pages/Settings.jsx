@@ -7,6 +7,7 @@ import { useCatalog } from '../lib/catalog.js';
 import { DEMO, PANEL_VERSION, SUPABASE_URL } from '../config.js';
 import { CHANGELOG } from '../version.js';
 import { getSession } from '../lib/api.js';
+import { readLog } from '../lib/backStack.js';
 import { FONT_SIZES, useSettings } from '../lib/settings.js';
 
 function TestStudent() {
@@ -70,6 +71,11 @@ export default function Settings({ onSignOut, go }) {
       </section>
 
       <TestStudent />
+
+      <section className="card form">
+        <h2>تشخيص زر الرجوع</h2>
+        <pre dir="ltr" style={{ fontSize: 11, whiteSpace: 'pre-wrap', margin: 0 }}>{readLog().join('\n') || '—'}</pre>
+      </section>
 
       {!standalone && (
         <section className="card form">
