@@ -276,3 +276,7 @@ input.inp[type="datetime-local"]{min-height:52px}
 .card.dept{display:grid;gap:10px}
 .dbars{display:grid;gap:10px}.drow{display:grid;gap:4px}.drow-h{display:flex;justify-content:space-between;font-size:.9em;color:var(--muted)}
 .drow .track{display:block;height:8px;border-radius:99px;background:rgba(23,64,127,.1);overflow:hidden}.drow .fill{display:block;height:100%;border-radius:99px;background:var(--accent,#0ea5e9)}
+.mrow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px 4px;border-top:1px solid var(--line,rgba(128,128,128,.2));text-align:start;color:inherit;width:100%}
+.card .mrow:first-of-type{border-top:0}
+button.mrow{background:transparent;border:0;border-top:1px solid var(--line,rgba(128,128,128,.2));border-radius:0;box-shadow:none;min-height:44px;font:inherit}
+.card button.mrow:first-of-type{border-top:0}

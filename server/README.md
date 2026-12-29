@@ -11,3 +11,5 @@
 - v0.04: جداول/دوال القوالب والتعديل ونتائج الإرسال والإشعار التجريبي طُبّقت عبر migration `admin_panel_v4_templates_edit_results_test`، ونُشرت notify-msg محدّثة.
 
 - v0.07: migration `admin_panel_v5_inbox_stats_departments` (admin_msg_stats, admin_departments) و`panel_messages_mirror_to_app_inbox` (مشغّل msg_inbox_sync ينسخ الرسائل إلى app_private.inbox بنوع announce ويحذفها عند السحب).
+
+- v0.08: migrations `admin_panel_v8_student_management` (أعمدة الحظر + بحث موسّع + admin_student_get/admin_mark_update/admin_student_update/admin_student_ban + فرض الحظر في api_claim/api_marks/app_marks/app_marks_v2/api_lookup/app_account_restore) و`admin_send_test_mark`.

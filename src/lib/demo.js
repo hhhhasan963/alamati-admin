@@ -163,6 +163,39 @@ export async function rpc(name, p = {}) {
       const q = String(p.p_q || '');
       return db.students.filter((s) => (!p.p_dept || s.dept === p.p_dept) && (/^\d+$/.test(q) ? String(s.uid).includes(q) : s.name.includes(q)));
     }
+    case 'admin_student_get': {
+      const st = db.students.find((x) => x.dept === p.p_dept && x.uid === p.p_uid);
+      if (!st) throw Object.assign(new Error('لا يوجد طالب بهذا الرقم في هذا القسم.'), { name: 'ApiError' });
+      db.marks ??= {};
+      db.marks[st.uid] ??= [
+        { mark_id: 1, subject: 'برمجة 1', study_year: 1, term: 1, academic_year: '2025-2026', semester: 1, theory: '45', practical: '35', total: '80', status: null },
+        { mark_id: 2, subject: 'رياضيات', study_year: 1, term: 1, academic_year: '2025-2026', semester: 1, theory: '30', practical: null, total: '55', status: null },
+        { mark_id: 3, subject: 'فيزياء', study_year: 1, term: 2, academic_year: '2025-2026', semester: 2, theory: null, practical: null, total: null, status: 'حجب' },
+      ];
+      return { dept: st.dept, uid: st.uid, name: st.name, dept_name: 'القسم', faculty: 'الكلية', banned: !!st.banned, ban_reason: st.ban_reason || null, banned_at: null, accounts: st.uid === 20231045 ? [{ email: 'ahmad@example.com', linked_at: Date.now() - 86400000 }] : [], marks: db.marks[st.uid] };
+    }
+    case 'admin_mark_update': {
+      Object.values(db.marks || {}).flat().filter((m) => m.mark_id === p.p_mark_id).forEach((m) => Object.assign(m, { theory: p.p_theory || null, practical: p.p_practical || null, total: p.p_total || null, status: p.p_status || null }));
+      db.audit.unshift({ id: Date.now(), at: Date.now(), admin_email: 'admin@example.com', action: 'mark.edit', target: '11:20231045', detail: { mark_id: p.p_mark_id, before: { total: '80' }, after: { total: p.p_total, status: p.p_status } } });
+      persist();
+      return { status: 'ok' };
+    }
+    case 'admin_student_update': {
+      const st = db.students.find((x) => x.dept === p.p_dept && x.uid === p.p_uid);
+      if (db.students.some((x) => x !== st && x.dept === p.p_new_dept && x.uid === p.p_new_uid)) throw Object.assign(new Error('يوجد طالب مسجّل بهذا الرقم في القسم المختار.'), { name: 'ApiError' });
+      Object.assign(st, { name: p.p_name, dept: p.p_new_dept, uid: p.p_new_uid });
+      persist();
+      return { status: 'ok', dept: p.p_new_dept, uid: p.p_new_uid };
+    }
+    case 'admin_student_ban': {
+      const st = db.students.find((x) => x.dept === p.p_dept && x.uid === p.p_uid);
+      st.banned = !!p.p_banned; st.ban_reason = p.p_reason || null;
+      if (p.p_banned) { st.devices = 0; st.push = 0; db.devices = []; }
+      persist();
+      return { status: 'ok', unbound: 1 };
+    }
+    case 'admin_send_test_mark':
+      return { status: 'ok', devices: 1 };
     case 'admin_student_devices':
       return db.devices;
     case 'admin_unbind':

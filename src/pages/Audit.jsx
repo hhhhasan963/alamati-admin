@@ -15,6 +15,11 @@ const ACTIONS = {
   'admin.add': ['أضاف مشرفاً', 'user', 't-vg'],
   'admin.remove': ['أزال مشرفاً', 'user', 't-fail'],
   'device.unbind': ['ألغى ربط جهاز', 'phone', 't-fail'],
+  'student.edit': ['عدّل بيانات طالب', 'edit', 't-ex'],
+  'student.ban': ['حظر طالباً', 'trash', 't-fail'],
+  'student.unban': ['رفع حظر طالب', 'user', 't-ok'],
+  'mark.edit': ['عدّل علامة', 'edit', 't-ex'],
+  'notify.test_mark': ['إشعار علامة تجريبي', 'bell', 't-gd'],
 };
 
 // ملخص مقروء لتفاصيل الإجراء
@@ -25,7 +30,11 @@ function detail(a) {
   if (a.action.startsWith('version')) parts.push(`${d.name || ''}${d.mandatory ? ' · إجباري' : ''}${d.allowed === false ? ' · محظور' : ''}`);
   if (typeof d.recipients === 'number' && d.recipients > 0) parts.push(`${d.recipients} جهاز`);
   if (d.scheduled_at) parts.push(`موعد: ${fmtDateTime(toMs(d.scheduled_at))}`);
-  if (a.action === 'device.unbind') parts.push(`الطالب ${a.target}`);
+  if (a.action === 'device.unbind' || a.action.startsWith('student.') || a.action === 'mark.edit' || a.action === 'notify.test_mark') parts.push(`الطالب ${a.target}`);
+  if (a.action === 'mark.edit' && d.before && d.after) parts.push(`المجموع ${d.before.total ?? '—'} ← ${d.after.total ?? '—'}${d.after.status ? ' (حجب)' : ''}`);
+  if (a.action === 'student.edit' && d.before && d.after) parts.push(`${d.before.name} ← ${d.after.name}`);
+  if (a.action === 'notify.test_mark') parts.push(`${d.subject}: ${d.total}`);
+  if (a.action === 'student.ban' && d.reason) parts.push(d.reason);
   if (a.action.startsWith('admin.')) parts.push(a.target);
   return parts.filter(Boolean).join(' · ');
 }

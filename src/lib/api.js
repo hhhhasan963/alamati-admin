@@ -127,6 +127,13 @@ export async function rpc(name, params = {}) {
       student_not_found: 'لا يوجد طالب بهذا الرقم في هذا القسم.',
       not_editable: 'لا يمكن تعديل هذه الرسالة (أُرسلت أو أُلغيت).',
       too_many_templates: 'وصلت إلى حد 50 قالباً. احذف بعضها.',
+      bad_name: 'الاسم يجب أن يكون بين 3 و120 حرفاً.',
+      bad_uid: 'الرقم الجامعي غير صالح.',
+      bad_dept: 'القسم غير موجود.',
+      student_exists: 'يوجد طالب مسجّل بهذا الرقم في القسم المختار.',
+      student_banned: 'هذا الحساب محظور.',
+      mark_not_found: 'العلامة غير موجودة.',
+      bad_mark: 'قيم العلامة غير صالحة (20 حرفاً كحد أقصى).',
       bad_links: 'الروابط يجب أن تبدأ بـ https.',
     };
     const k = Object.keys(known).find((x) => (j?.message || '').includes(x));
