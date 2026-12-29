@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import Icon from '../components/Icon.jsx';
+import { ConfirmSheet } from '../components/Sheet.jsx';
+import { useRole } from '../lib/role.js';
 import { Badge, Empty, ErrorBox, Hero, HeroBtn, Skeleton } from '../components/ui.jsx';
 import { errText, rpc } from '../lib/api.js';
 import { fmtDateTime, saveCsv, toMs } from '../lib/util.js';
@@ -19,6 +21,8 @@ const ACTIONS = {
   'student.ban': ['حظر طالباً', 'trash', 't-fail'],
   'student.unban': ['رفع حظر طالب', 'user', 't-ok'],
   'mark.edit': ['عدّل علامة', 'edit', 't-ex'],
+  'admin.role': ['غيّر دور مشرف', 'user', 't-ex'],
+  undo: ['تراجع عن إجراء', 'refresh', 't-gd'],
   'notify.test_mark': ['إشعار علامة تجريبي', 'bell', 't-gd'],
 };
 
@@ -36,12 +40,28 @@ function detail(a) {
   if (a.action === 'notify.test_mark') parts.push(`${d.subject}: ${d.total}`);
   if (a.action === 'student.ban' && d.reason) parts.push(d.reason);
   if (a.action.startsWith('admin.')) parts.push(a.target);
+  if (a.action === 'admin.role' && d.role) parts.push(d.role);
   return parts.filter(Boolean).join(' · ');
 }
 
 export default function Audit({ go }) {
   const toast = useToast();
   const [st, setSt] = useState({ rows: [], loading: true, more: false, error: null });
+  const { isOwner } = useRole();
+  const [un, setUn] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const doUndo = async () => {
+    setBusy(true);
+    try {
+      await rpc('admin_undo', { p_id: un.id });
+      toast('تم التراجع.');
+      setUn(null);
+      load(null);
+    } catch (e) {
+      toast(errText(e), 'err');
+      setUn(null);
+    } finally { setBusy(false); }
+  };
   const [exp, setExp] = useState(false);
   const exportCsv = async () => {
     setExp(true);
@@ -89,10 +109,15 @@ export default function Audit({ go }) {
               <div className="msg-top" style={{ justifyContent: 'flex-start', gap: 8 }}><b>{label}</b><Badge cls="gray"><bdi>{fmtDateTime(toMs(a.at))}</bdi></Badge></div>
               {info && <div className="field-h" style={{ overflowWrap: 'anywhere' }}>{info}</div>}
               <div className="field-h" dir="ltr" style={{ textAlign: 'start' }}>{a.admin_email}</div>
+              {a.undone_at && <Badge cls="gray">تم التراجع</Badge>}
+              {isOwner && a.undoable && <button className="ghost" onClick={() => setUn(a)}><Icon name="refresh" size={18} />تراجع</button>}
             </div>
           </div>
         );
       })}
+      <ConfirmSheet open={!!un} title="التراجع عن هذا الإجراء؟" confirmLabel="تراجع" busy={busy} onConfirm={doUndo} onClose={() => setUn(null)}>
+        سيعود الطالب/العلامة إلى ما قبل «{un && (ACTIONS[un.action] || [un.action])[0]}». إن تغيّرت البيانات بعده فسيُرفض التراجع.
+      </ConfirmSheet>
       {st.more && <button className="ghost" disabled={st.loading} onClick={() => load(st.rows[st.rows.length - 1].id)}>{st.loading ? 'جارٍ التحميل…' : 'عرض الأقدم'}</button>}
     </div>
   );

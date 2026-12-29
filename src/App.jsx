@@ -1,3 +1,4 @@
+import { setRole } from './lib/role.js';
 import { useCallback, useEffect, useState } from 'react';
 import logo from './assets/logo.png';
 import Icon from './components/Icon.jsx';
@@ -70,6 +71,7 @@ export default function App() {
     setAuth({ s: 'loading' });
     try {
       const r = await rpc('app_whoami');
+      if (r?.admin) setRole(r.role || 'owner');
       setAuth(r?.admin ? { s: 'in' } : { s: 'denied' });
     } catch (e) {
       if (e.code === 'expired') setAuth({ s: 'out' });

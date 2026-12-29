@@ -111,7 +111,7 @@ export async function rpc(name, params = {}) {
   } catch {}
   if (!res.ok) {
     const missing = res.status === 404 || j?.code === 'PGRST202';
-    if (/forbidden/i.test(j?.message || '')) throw new ApiError('ليس لديك صلاحية لهذا الإجراء.', { status: 403, code: 'forbidden' });
+    if (/forbidden/i.test(j?.message || '') && !/forbidden_role/.test(j?.message || '')) throw new ApiError('ليس لديك صلاحية لهذا الإجراء.', { status: 403, code: 'forbidden' });
     const known = {
       rate_limited: 'تجاوزت حد الإرسال (20 رسالة في الساعة). حاول لاحقاً.',
       bad_schedule: 'موعد الجدولة يجب أن يكون خلال 90 يوماً.',
@@ -134,6 +134,13 @@ export async function rpc(name, params = {}) {
       student_banned: 'هذا الحساب محظور.',
       mark_not_found: 'العلامة غير موجودة.',
       bad_mark: 'قيم العلامة غير صالحة (20 حرفاً كحد أقصى).',
+      forbidden_role: 'صلاحية حسابك لا تسمح بهذا الإجراء.',
+      changed_since: 'لا يمكن التراجع: تغيّرت البيانات بعد هذا الإجراء.',
+      already_undone: 'تم التراجع عن هذا الإجراء سابقاً.',
+      not_undoable: 'لا يمكن التراجع عن هذا النوع من الإجراءات.',
+      audit_not_found: 'السجل غير موجود.',
+      last_owner: 'لا يمكن إزالة أو خفض آخر مالك.',
+      bad_role: 'الدور غير صحيح.',
       bad_links: 'الروابط يجب أن تبدأ بـ https.',
     };
     const k = Object.keys(known).find((x) => (j?.message || '').includes(x));

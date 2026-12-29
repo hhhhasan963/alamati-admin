@@ -1,3 +1,4 @@
+import { useRole } from '../lib/role.js';
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import Sheet, { ConfirmSheet } from '../components/Sheet.jsx';
@@ -83,6 +84,7 @@ function Detail({ s, cat, onClose, go, onChanged, onMoved }) {
   const info = useLoad(() => (s ? rpc('admin_student_get', { p_dept: s.dept, p_uid: s.uid }) : Promise.resolve(null)), [s?.dept, s?.uid]);
   const [unbind, setUnbind] = useState(null);
   const [busy, setBusy] = useState(false);
+  const { isOwner, canMessage } = useRole();
   const [editStu, setEditStu] = useState(false);
   const [editMark, setEditMark] = useState(null);
   const [ban, setBan] = useState(false);
@@ -136,10 +138,10 @@ function Detail({ s, cat, onClose, go, onChanged, onMoved }) {
             </div>
 
             <div className="tpl-row">
-              <button className="ghost" onClick={() => setEditStu(true)} disabled={!i}><Icon name="edit" size={20} />تعديل البيانات</button>
-              <button className="ghost" onClick={message}><Icon name="send" size={20} />إرسال رسالة</button>
-              <button className="ghost" onClick={() => setTestMark(true)} disabled={!i}><Icon name="bell" size={20} />إشعار علامة تجريبي</button>
-              <button className={`ghost${i?.banned ? '' : ' danger'}`} onClick={() => setBan(true)} disabled={!i}><Icon name="trash" size={20} />{i?.banned ? 'رفع الحظر' : 'حظر الحساب'}</button>
+              <button className="ghost" onClick={() => setEditStu(true)} disabled={!i || !isOwner}><Icon name="edit" size={20} />تعديل البيانات</button>
+              <button className="ghost" onClick={message} disabled={!canMessage}><Icon name="send" size={20} />إرسال رسالة</button>
+              <button className="ghost" onClick={() => setTestMark(true)} disabled={!i || !isOwner}><Icon name="bell" size={20} />إشعار علامة تجريبي</button>
+              <button className={`ghost${i?.banned ? '' : ' danger'}`} onClick={() => setBan(true)} disabled={!i || !isOwner}><Icon name="trash" size={20} />{i?.banned ? 'رفع الحظر' : 'حظر الحساب'}</button>
             </div>
 
             <h2 style={{ fontSize: '1rem', fontWeight: 900 }}>العلامات</h2>
@@ -150,7 +152,7 @@ function Detail({ s, cat, onClose, go, onChanged, onMoved }) {
               <section className="card" key={g.key}>
                 <h2 style={{ fontSize: '.95rem' }}>{g.key}</h2>
                 {g.rows.map((m) => (
-                  <button key={m.mark_id} className="mrow" onClick={() => setEditMark(m)}>
+                  <button key={m.mark_id} className="mrow" onClick={() => isOwner && setEditMark(m)}>
                     <span className="ellip">{m.subject}</span>
                     <b className="num" dir="ltr">{m.total || m.status || '—'}</b>
                     <Icon name="edit" size={16} />

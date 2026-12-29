@@ -13,3 +13,7 @@
 - v0.07: migration `admin_panel_v5_inbox_stats_departments` (admin_msg_stats, admin_departments) و`panel_messages_mirror_to_app_inbox` (مشغّل msg_inbox_sync ينسخ الرسائل إلى app_private.inbox بنوع announce ويحذفها عند السحب).
 
 - v0.08: migrations `admin_panel_v8_student_management` (أعمدة الحظر + بحث موسّع + admin_student_get/admin_mark_update/admin_student_update/admin_student_ban + فرض الحظر في api_claim/api_marks/app_marks/app_marks_v2/api_lookup/app_account_restore) و`admin_send_test_mark`.
+
+## v0.09 — الأدوار والتراجع
+- `admin_panel_v9_roles_and_undo`: `admins.role` (owner/messages/viewer)، `app_private.need()`، `admin_admin_set_role`، `admin_undo`، `audit_log.undone_at`.
+- `fix_admin_mark_update_*`: أعمدة `theory_num/practical_num/total_num/status` محسوبة تلقائياً؛ «حجب» يُخزَّن في `total` ويُشتق منه `status`.

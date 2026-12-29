@@ -11,14 +11,15 @@ const seed = () => ({
     { id: 'm4', type: 'announcement', title: 'رسالة لطالب محدد', body: 'يرجى مراجعة شؤون الطلاب لاستكمال الأوراق.', created_at: Date.now() - 6 * day, push: true, dept_ids: null, years: null, students: ['11:20231045'], expires_at: null, recipients: 1 },
   ],
   audit: [
+    { id: 5, at: Date.now() - 1800000, admin_email: 'admin@example.com', undoable: true, action: 'mark.edit', target: '11:20231045', detail: { mark_id: 1, before: { total: '70' }, after: { total: '80' } } },
     { id: 4, at: Date.now() - 3600000, admin_email: 'admin@example.com', action: 'message.send', target: 'm1', detail: { title: 'موعد امتحانات الفصل الأول', recipients: 412 } },
     { id: 3, at: Date.now() - day, admin_email: 'admin@example.com', action: 'version.save', target: '28', detail: { name: 'V0.28', allowed: true, mandatory: false } },
     { id: 2, at: Date.now() - 2 * day, admin_email: 'admin@example.com', action: 'device.unbind', target: '11:20231045', detail: { device: 'a1b2c3' } },
     { id: 1, at: Date.now() - 5 * day, admin_email: 'admin@example.com', action: 'admin.add', target: 'sara@example.com', detail: null },
   ],
   admins: [
-    { user_id: 'u1', email: 'admin@example.com', note: 'المالك', created_at: Date.now() - 40 * day, last_sign_in_at: Date.now() - 600000, me: true },
-    { user_id: 'u2', email: 'sara@example.com', note: 'مشرفة الامتحانات', created_at: Date.now() - 5 * day, last_sign_in_at: Date.now() - 2 * day, me: false },
+    { user_id: 'u1', email: 'admin@example.com', note: 'المالك', role: 'owner', created_at: Date.now() - 40 * day, last_sign_in_at: Date.now() - 600000, me: true },
+    { user_id: 'u2', email: 'sara@example.com', note: 'مشرفة الامتحانات', role: 'messages', created_at: Date.now() - 5 * day, last_sign_in_at: Date.now() - 2 * day, me: false },
   ],
   students: [
     { dept: 11, uid: 20231045, name: 'أحمد محمد العلي', devices: 2, push: 1, last_seen: Date.now() - 3600000 },
@@ -80,7 +81,7 @@ export async function rpc(name, p = {}) {
   await wait();
   switch (name) {
     case 'app_whoami':
-      return { admin: true };
+      return { admin: true, role: 'owner' };
     case 'admin_stats':
       return { bound_devices: 3412, push_devices: 2780, active_7d: 2150, messages_7d: db.messages.length, scheduled: db.messages.filter((m) => m.scheduled_at && !m.released_at).length, latest_version: 'V0.28', versions: [{ name: 'V0.28', count: 1840 }, { name: 'V0.27', count: 1010 }, { name: 'V0.24', count: 362 }, { name: 'غير معروف', count: 200 }] };
     case 'admin_list':
@@ -148,10 +149,24 @@ export async function rpc(name, p = {}) {
       return db.admins;
     case 'admin_admin_add':
       if (!/sara|admin|@/.test(p.p_email)) throw Object.assign(new Error('لا يوجد حساب بهذا البريد.'), { name: 'ApiError' });
-      db.admins.push({ user_id: 'u' + Date.now(), email: p.p_email, note: p.p_note, created_at: Date.now(), last_sign_in_at: null, me: false });
+      db.admins.push({ role: p.p_role || 'viewer', user_id: 'u' + Date.now(), email: p.p_email, note: p.p_note, created_at: Date.now(), last_sign_in_at: null, me: false });
       db.audit.unshift({ id: Date.now(), at: Date.now(), admin_email: 'admin@example.com', action: 'admin.add', target: p.p_email, detail: null });
       persist();
       return { status: 'ok' };
+    case 'admin_admin_set_role': {
+      const a = db.admins.find((x) => x.user_id === p.p_user_id);
+      if (a) a.role = p.p_role;
+      persist();
+      return { status: 'ok' };
+    }
+    case 'admin_undo': {
+      const r = db.audit.find((x) => x.id === p.p_id);
+      if (!r || r.undone_at) throw Object.assign(new Error('تم التراجع عن هذا الإجراء سابقاً.'), { name: 'ApiError' });
+      r.undone_at = Date.now();
+      r.undoable = false;
+      persist();
+      return { status: 'ok' };
+    }
     case 'admin_admin_remove': {
       const a = db.admins.find((x) => x.user_id === p.p_user_id);
       db.admins = db.admins.filter((x) => x.user_id !== p.p_user_id);
@@ -176,7 +191,7 @@ export async function rpc(name, p = {}) {
     }
     case 'admin_mark_update': {
       Object.values(db.marks || {}).flat().filter((m) => m.mark_id === p.p_mark_id).forEach((m) => Object.assign(m, { theory: p.p_theory || null, practical: p.p_practical || null, total: p.p_total || null, status: p.p_status || null }));
-      db.audit.unshift({ id: Date.now(), at: Date.now(), admin_email: 'admin@example.com', action: 'mark.edit', target: '11:20231045', detail: { mark_id: p.p_mark_id, before: { total: '80' }, after: { total: p.p_total, status: p.p_status } } });
+      db.audit.unshift({ id: Date.now(), at: Date.now(), admin_email: 'admin@example.com', undoable: true, action: 'mark.edit', target: '11:20231045', detail: { mark_id: p.p_mark_id, before: { total: '80' }, after: { total: p.p_total, status: p.p_status } } });
       persist();
       return { status: 'ok' };
     }

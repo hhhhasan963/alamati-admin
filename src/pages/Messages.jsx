@@ -1,3 +1,4 @@
+import { useRole } from '../lib/role.js';
 import { useEffect, useMemo, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import Sheet, { ConfirmSheet } from '../components/Sheet.jsx';
@@ -20,6 +21,7 @@ function audienceText(m, cat) {
 
 // ===================== الصفحة =====================
 export default function Messages() {
+  const { canMessage } = useRole();
   const list = useLoad(() => rpc('admin_list', { p_limit: 100 }), []);
   const cat = useCatalog();
   const toast = useToast();
@@ -103,7 +105,7 @@ export default function Messages() {
         );
       })}
 
-      <button className="fab" onClick={() => setCompose(true)}><Icon name="plus" size={22} />رسالة جديدة</button>
+      {canMessage && <button className="fab" onClick={() => setCompose(true)}><Icon name="plus" size={22} />رسالة جديدة</button>}
 
       <Compose open={compose} preset={preset} edit={edit} onClose={() => { setCompose(false); setPreset(null); setEdit(null); }} onSent={() => { setCompose(false); setPreset(null); setEdit(null); list.reload(); }} cat={cat} />
 
@@ -123,8 +125,8 @@ export default function Messages() {
             </div>
             {!isSched(view) && view.push && view.stats && <SendStats s={view.stats} />}
             <p className="field-h">{isSched(view) ? 'الرسالة لم تُرسل بعد. إلغاؤها يمنع إرسالها نهائياً.' : 'سحب الرسالة يخفيها من صندوق الرسائل في التطبيق، لكنه لا يسحب إشعاراً وصل فعلاً إلى الجهاز.'}</p>
-            {isSched(view) && <button className="ghost" onClick={() => { setEdit(view); setView(null); setCompose(true); }}><Icon name="edit" size={20} />تعديل الرسالة</button>}
-            <button className="ghost danger" onClick={() => setRecall(view)}><Icon name="trash" size={20} />{isSched(view) ? 'إلغاء الجدولة' : 'سحب الرسالة'}</button>
+            {canMessage && isSched(view) && <button className="ghost" onClick={() => { setEdit(view); setView(null); setCompose(true); }}><Icon name="edit" size={20} />تعديل الرسالة</button>}
+            {canMessage && <button className="ghost danger" onClick={() => setRecall(view)}><Icon name="trash" size={20} />{isSched(view) ? 'إلغاء الجدولة' : 'سحب الرسالة'}</button>}
           </>
         )}
       </Sheet>
