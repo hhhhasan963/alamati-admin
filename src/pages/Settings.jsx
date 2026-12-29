@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
 import Icon from '../components/Icon.jsx';
-import Sheet from '../components/Sheet.jsx';
 import { Field, Hero, Seg, useToast } from '../components/ui.jsx';
 import { errText, rpc } from '../lib/api.js';
 import { useCatalog } from '../lib/catalog.js';
 import { DEMO, PANEL_VERSION, SUPABASE_URL } from '../config.js';
-import { CHANGELOG } from '../version.js';
 import { getSession } from '../lib/api.js';
 import { FONT_SIZES, useSettings } from '../lib/settings.js';
 
@@ -45,7 +43,6 @@ function TestStudent() {
 }
 
 export default function Settings({ onSignOut, go }) {
-  const [log, setLog] = useState(false);
   const { settings, update } = useSettings();
   const [install, setInstall] = useState(null);
   const standalone = window.matchMedia?.('(display-mode: standalone)').matches;
@@ -88,17 +85,7 @@ export default function Settings({ onSignOut, go }) {
           <div><span>الإصدار</span><b className="num" dir="ltr">{PANEL_VERSION}</b></div>
           <div><span>الخادم</span><b className="num" dir="ltr">{DEMO ? 'تجريبي (بيانات وهمية)' : new URL(SUPABASE_URL).host}</b></div>
         </div>
-        <button className="ghost" style={{ marginTop: 10 }} onClick={() => setLog(true)}>سجل التغييرات</button>
       </section>
-
-      <Sheet open={log} onClose={() => setLog(false)} title="سجل التغييرات" tall>
-        {CHANGELOG.map((c) => (
-          <section className="card" key={c.v}>
-            <h2><bdi dir="ltr">v{c.v}</bdi> <span className="field-h">· {c.date}</span></h2>
-            <ul className="clog">{c.notes.map((n) => <li key={n}>{n}</li>)}</ul>
-          </section>
-        ))}
-      </Sheet>
 
       <button className="ghost danger" onClick={onSignOut}><Icon name="logout" size={20} />تسجيل الخروج</button>
     </div>

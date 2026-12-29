@@ -7,6 +7,7 @@ import { navigate } from './lib/backStack.js';
 import { errText, hasSession, logout, rpc } from './lib/api.js';
 import { PANEL_VERSION } from './config.js';
 import Admins from './pages/Admins.jsx';
+import Changelog from './pages/Changelog.jsx';
 import Departments from './pages/Departments.jsx';
 import MsgStats from './pages/MsgStats.jsx';
 import Audit from './pages/Audit.jsx';
@@ -28,9 +29,10 @@ const PAGES = [
   ['/msgstats', 'إحصاءات الرسائل', 'mail', MsgStats],
   ['/admins', 'المشرفون', 'user', Admins],
   ['/audit', 'سجل التدقيق', 'eye', Audit],
+  ['/changelog', 'سجل التغييرات', 'tag', Changelog],
   ['/settings', 'الإعدادات', 'gear', Settings],
 ];
-const MORE_PATHS = ['/more', '/departments', '/msgstats', '/admins', '/audit', '/settings'];
+const MORE_PATHS = ['/more', '/departments', '/msgstats', '/admins', '/audit', '/changelog', '/settings'];
 // شريط الجوال السفلي: 4 أقسام + «المزيد» (يضم المشرفين والسجل والإعدادات)
 const TABS = [
   ['/', 'الرئيسية', 'home'],
