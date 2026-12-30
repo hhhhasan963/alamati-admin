@@ -27,3 +27,7 @@
 ## v0.12 — رسائل برابط
 - `admin_panel_v12_message_url` + `message_url_fix_regex`: `messages.url` و`inbox.url` (https فقط حتى 500 حرف)، `admin_send/admin_update_scheduled` بمعامل `p_url`، `msg_inbox_sync` ينسخ الرابط، `inbox_visible`/`app_inbox` يعيدان `url`، `msg_claim` يعيد `url`.
 - Edge Function `notify-msg` (v3) تضيف `data.url` إلى الإشعار.
+
+## صندوق الإشعارات (بعد ردّ مطوّر التطبيق V0.34)
+- `inbox_type_and_push_respects_mute`: عناصر `app_inbox` تحمل `type` (marks/exam/announcement/update/general)؛ `msg_targets(..., p_type)` يستثني الأجهزة التي أوقفت النوع (`announce` يوقف كل رسائل اللوحة، و`exam`/`update`/`general` منفردة)؛ `app_inbox_mute` يقبل الآن `mark, changed, announce, exam, update, general`.
+- لم يُضف `channel_id` لرسائل اللوحة بعد: ينتظر إبلاغ المطوّر بصدور V0.34 للطلاب.
