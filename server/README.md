@@ -23,3 +23,7 @@
 
 ## v0.11 — تنبيهات المشرف
 - `admin_panel_v11_alerts` + `alerts_fix_type`: `admins.alerts`, `alert_state`, `app_private.fire_alert/alerts_check` (cron `alamati-alerts` كل 10 دقائق؛ تهدئة 3 ساعات لكل نوع)، `admin_alerts_get/set/test`. يصل التنبيه كرسالة تجربة إلى جهاز `test_student` للمشرف.
+
+## v0.12 — رسائل برابط
+- `admin_panel_v12_message_url` + `message_url_fix_regex`: `messages.url` و`inbox.url` (https فقط حتى 500 حرف)، `admin_send/admin_update_scheduled` بمعامل `p_url`، `msg_inbox_sync` ينسخ الرابط، `inbox_visible`/`app_inbox` يعيدان `url`، `msg_claim` يعيد `url`.
+- Edge Function `notify-msg` (v3) تضيف `data.url` إلى الإشعار.

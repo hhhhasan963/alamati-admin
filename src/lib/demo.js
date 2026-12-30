@@ -91,7 +91,7 @@ export async function rpc(name, p = {}) {
     case 'admin_send': {
       const sched = p.p_scheduled ? Date.parse(p.p_scheduled) : null;
       const later = sched && sched > Date.now() + 30000;
-      const m = { scheduled_at: later ? sched : null, released_at: later ? null : Date.now(), id: 'm' + Date.now(), type: p.p_type, title: p.p_title, body: p.p_body, created_at: Date.now(), push: p.p_push, dept_ids: p.p_dept_ids, years: p.p_years, students: p.p_students, expires_at: p.p_expires ? Date.parse(p.p_expires) : null, recipients: p.p_push && !later ? audienceCount(p) : 0 };
+      const m = { scheduled_at: later ? sched : null, released_at: later ? null : Date.now(), id: 'm' + Date.now(), type: p.p_type, title: p.p_title, body: p.p_body, created_at: Date.now(), push: p.p_push, dept_ids: p.p_dept_ids, years: p.p_years, students: p.p_students, url: p.p_url || null, expires_at: p.p_expires ? Date.parse(p.p_expires) : null, recipients: p.p_push && !later ? audienceCount(p) : 0 };
       db.messages.unshift(m);
       db.audit.unshift({ id: Date.now(), at: Date.now(), admin_email: 'admin@example.com', action: later ? 'message.schedule' : 'message.send', target: m.id, detail: { title: m.title, recipients: m.recipients } });
       persist();

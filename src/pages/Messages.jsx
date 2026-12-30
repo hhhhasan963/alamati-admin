@@ -123,6 +123,7 @@ export default function Messages() {
               <div><span>إشعار</span><b>{view.push ? `نعم${view.recipients ? ` (${fmtNum(view.recipients)} جهاز)` : ''}` : 'لا، في الصندوق فقط'}</b></div>
               <div><span>تنتهي</span><b>{view.expires_at ? <bdi>{fmtDateTime(toMs(view.expires_at))}</bdi> : 'لا تنتهي'}</b></div>
             </div>
+            {view.url && <div className="sum"><div><span>الرابط</span><b dir="ltr" style={{ overflowWrap: 'anywhere' }}>{view.url}</b></div></div>}
             {!isSched(view) && view.push && view.stats && <SendStats s={view.stats} />}
             <p className="field-h">{isSched(view) ? 'الرسالة لم تُرسل بعد. إلغاؤها يمنع إرسالها نهائياً.' : 'سحب الرسالة يخفيها من صندوق الرسائل في التطبيق، لكنه لا يسحب إشعاراً وصل فعلاً إلى الجهاز.'}</p>
             {canMessage && isSched(view) && <button className="ghost" onClick={() => { setEdit(view); setView(null); setCompose(true); }}><Icon name="edit" size={20} />تعديل الرسالة</button>}
@@ -205,6 +206,7 @@ function Compose({ open, onClose, onSent, cat, preset, edit }) {
   const [tplOpen, setTplOpen] = useState(false);
   const [tplName, setTplName] = useState(null); // null = مغلق
   const [testBusy, setTestBusy] = useState(false);
+  const [url, setUrl] = useState('');
   const [keepExp, setKeepExp] = useState(null); // موعد انتهاء محفوظ لا يطابق الخيارات
 
   useEffect(() => {
@@ -212,12 +214,12 @@ function Compose({ open, onClose, onSent, cat, preset, edit }) {
     setType('announcement'); setTitle(''); setBody(''); setMode('all'); setDepts([]); setYears([]); setStudents([]);
     setSDept(''); setSNums(''); setPush(true); setExpires('none'); setWhen('now'); setAt(''); setErrs({}); setPv(null); setConfirm(false); setWord('');
     setOpenF(cat.list[0]?.id ?? null);
-    setKeepExp(null);
+    setKeepExp(null); setUrl('');
     if (preset) { setMode('students'); setStudents([preset]); }
     if (edit) {
       setType(edit.type); setTitle(edit.title); setBody(edit.body); setPush(!!edit.push);
       setMode(edit.students?.length ? 'students' : edit.dept_ids?.length || edit.years?.length ? 'groups' : 'all');
-      setDepts(edit.dept_ids || []); setYears(edit.years || []); setStudents(edit.students || []);
+      setUrl(edit.url || ''); setDepts(edit.dept_ids || []); setYears(edit.years || []); setStudents(edit.students || []);
       setWhen('later');
       const d = new Date(toMs(edit.scheduled_at));
       const z = (n) => String(n).padStart(2, '0');
@@ -247,6 +249,7 @@ function Compose({ open, onClose, onSent, cat, preset, edit }) {
     p_push: push,
     p_expires: expires === 'none' ? null : expires === 'keep' ? new Date(keepExp).toISOString() : new Date((later ? schedMs : Date.now()) + Number(expires) * 86400000).toISOString(),
     p_scheduled: later ? new Date(schedMs).toISOString() : null,
+    p_url: url.trim() || null,
   });
 
   const addStudents = () => {
@@ -260,6 +263,7 @@ function Compose({ open, onClose, onSent, cat, preset, edit }) {
 
   const validate = () => {
     const e = {};
+    if (url.trim() && !/^https:\/\/\S{4,}$/.test(url.trim())) e.url = 'الرابط يجب أن يبدأ بـ https:// وبلا مسافات.';
     if (title.trim().length < 3) e.title = 'العنوان قصير جداً.';
     if (!body.trim()) e.body = 'اكتب نص الرسالة.';
     if (mode === 'groups' && !depts.length && !years.length) e.audience = 'اختر قسماً أو سنة واحدة على الأقل، أو غيّر الجمهور إلى «الكل».';
@@ -298,8 +302,8 @@ function Compose({ open, onClose, onSent, cat, preset, edit }) {
     setBusy(true);
     try {
       if (edit) {
-        const { p_type, p_title, p_body, p_dept_ids, p_years, p_students, p_push, p_expires, p_scheduled } = payload();
-        await rpc('admin_update_scheduled', { p_id: edit.id, p_type, p_title, p_body, p_dept_ids, p_years, p_students, p_push, p_expires, p_scheduled });
+        const { p_type, p_title, p_body, p_dept_ids, p_years, p_students, p_push, p_expires, p_scheduled, p_url } = payload();
+        await rpc('admin_update_scheduled', { p_id: edit.id, p_type, p_title, p_body, p_dept_ids, p_years, p_students, p_push, p_expires, p_scheduled, p_url });
         toast('تم حفظ التعديلات.');
         setConfirm(false);
         onSent();
@@ -450,6 +454,9 @@ function Compose({ open, onClose, onSent, cat, preset, edit }) {
             </>
           )}
 
+          <Field label="رابط (اختياري)" error={errs.url} hint="يجب أن يبدأ بـ https://. يظهر للطالب زر «فتح الرابط» في الصندوق ويُفتح عند الضغط على الإشعار (في نسخ التطبيق التي تدعم ذلك).">
+            <input className="inp" dir="ltr" inputMode="url" value={url} maxLength={500} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com" />
+          </Field>
           <div className="sep" />
           <div className="setrow">
             <div><b>إرسال إشعار أيضاً</b><small>وإلا تظهر في صندوق الرسائل فقط دون تنبيه.</small></div>
