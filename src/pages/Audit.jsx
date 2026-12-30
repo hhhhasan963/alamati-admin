@@ -21,6 +21,9 @@ const ACTIONS = {
   'student.ban': ['حظر طالباً', 'trash', 't-fail'],
   'student.unban': ['رفع حظر طالب', 'user', 't-ok'],
   'mark.edit': ['عدّل علامة', 'edit', 't-ex'],
+  'sub.grant': ['منح/جدّد اشتراكاً', 'user', 't-ok'],
+  'sub.revoke': ['ألغى اشتراكاً', 'user', 't-fail'],
+  'sub.remove_student': ['حذف طالباً من اشتراك', 'user', 't-fail'],
   'device.block': ['حظر جهازاً', 'phone', 't-fail'],
   'device.unblock': ['رفع حظر جهاز', 'phone', 't-ok'],
   'marks.bulk': ['تعديل جماعي للعلامات', 'edit', 't-fail'],
@@ -43,6 +46,7 @@ function detail(a) {
   if (a.action === 'notify.test_mark') parts.push(`${d.subject}: ${d.total}`);
   if (a.action === 'student.ban' && d.reason) parts.push(d.reason);
   if (a.action.startsWith('admin.')) parts.push(a.target);
+  if (a.action === 'sub.grant') parts.push(`${d.max} طلاب · ${d.days} يوماً`);
   if (a.action === 'marks.bulk') parts.push(`${d.subject}: ${d.delta > 0 ? '+' : ''}${d.delta} على ${d.changed} علامة`);
   if (a.action === 'admin.role' && d.role) parts.push(d.role);
   return parts.filter(Boolean).join(' · ');

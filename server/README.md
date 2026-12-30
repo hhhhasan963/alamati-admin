@@ -33,3 +33,6 @@
 - لم يُضف `channel_id` لرسائل اللوحة بعد: ينتظر إبلاغ المطوّر بصدور V0.34 للطلاب.
 - `notify-msg` (v4): `channel_id` لرسائل اللوحة = `exam` / `announcement` / `update`، وغير ذلك `general`.
 - `inbox_mute_per_type`: `announce` = الإعلانات فقط (لا كل رسائل اللوحة)؛ الإيقاف حسب نوع الرسالة (`announcement→announce`, `exam`, `update`, `general`) في الصندوق والعدد والإشعار؛ `app_inbox` تعيد `mute_kinds`. الإعلانات القديمة بلا رسالة لوحة تُعدّ `announcement`.
+
+## v0.13 — الاشتراكات
+- دوال `admin_subs/admin_sub_grant/admin_sub_revoke/admin_sub_remove_student` (من مطوّر التطبيق). `subscriptions_owner_only_writes`: المنح والإلغاء والحذف للمالك فقط عبر `need('owner')`، والقائمة لأي مشرف.

@@ -112,6 +112,36 @@ export async function rpc(name, p = {}) {
       return { status: 'ok' };
     case 'admin_alerts_test':
       return { status: 'ok', recipients: 1 };
+    case 'admin_subs': {
+      db.subs ??= [
+        { id: 1, email: 'parent1@example.com', max_students: 3, expires_at: Date.now() + 60 * day, revoked_at: null, note: 'دفع نقدي', created_at: Date.now() - 20 * day, status: 'active', students: [{ department_id: 11, university_id: 20231045, name: 'أحمد محمد العلي', added_at: Date.now() - 19 * day }, { department_id: 11, university_id: 20231046, name: 'ليلى حسن الأحمد', added_at: Date.now() - 10 * day }] },
+        { id: 2, email: 'old@example.com', max_students: 2, expires_at: Date.now() - 5 * day, revoked_at: null, note: null, created_at: Date.now() - 100 * day, status: 'expired', students: [] },
+      ];
+      const q = String(p.p_q || '').toLowerCase();
+      return { status: 'ok', items: db.subs.filter((s) => !q || s.email.includes(q)) };
+    }
+    case 'admin_sub_grant': {
+      if (!/@/.test(p.p_email) || /nouser/.test(p.p_email)) return { status: 'no_account' };
+      db.subs ??= [];
+      const exp = Date.now() + p.p_days * day;
+      const cur = db.subs.find((s) => s.email === p.p_email);
+      if (cur) Object.assign(cur, { max_students: p.p_max, expires_at: exp, note: p.p_note, revoked_at: null, status: 'active' });
+      else db.subs.unshift({ id: Date.now(), email: p.p_email, max_students: p.p_max, expires_at: exp, revoked_at: null, note: p.p_note, created_at: Date.now(), status: 'active', students: [] });
+      persist();
+      return { status: 'ok', expires_at: exp, students_count: cur?.students.length || 0 };
+    }
+    case 'admin_sub_revoke': {
+      const s = db.subs.find((x) => x.id === p.p_id);
+      if (s) { s.revoked_at = Date.now(); s.status = 'revoked'; }
+      persist();
+      return { status: s ? 'ok' : 'not_found' };
+    }
+    case 'admin_sub_remove_student': {
+      const s = db.subs.find((x) => x.id === p.p_id);
+      if (s) s.students = s.students.filter((t) => !(t.department_id === p.p_dept && t.university_id === p.p_uid));
+      persist();
+      return { status: 'ok' };
+    }
     case 'admin_banned_list':
       return db.students.filter((s) => s.banned).map((s) => ({ dept: s.dept, uid: s.uid, name: s.name, reason: s.ban_reason || null, banned_at: Date.now() - 86400000 }));
     case 'admin_abuse_devices':
