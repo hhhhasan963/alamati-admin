@@ -31,3 +31,4 @@
 ## صندوق الإشعارات (بعد ردّ مطوّر التطبيق V0.34)
 - `inbox_type_and_push_respects_mute`: عناصر `app_inbox` تحمل `type` (marks/exam/announcement/update/general)؛ `msg_targets(..., p_type)` يستثني الأجهزة التي أوقفت النوع (`announce` يوقف كل رسائل اللوحة، و`exam`/`update`/`general` منفردة)؛ `app_inbox_mute` يقبل الآن `mark, changed, announce, exam, update, general`.
 - لم يُضف `channel_id` لرسائل اللوحة بعد: ينتظر إبلاغ المطوّر بصدور V0.34 للطلاب.
+- `notify-msg` (v4): `channel_id` لرسائل اللوحة = `exam` / `announcement` / `update`، وغير ذلك `general`.
