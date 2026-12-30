@@ -105,6 +105,13 @@ export async function rpc(name, p = {}) {
     case 'admin_msg_stats':
       return { totals: { messages: 6, ok: 2400, invalid: 90, failed: 12 }, by_hour: [0,0,0,0,0,0,0,1,2,3,5,4,2,1,0,1,2,6,3,1,0,0,0,0], by_dow: [3,5,2,4,6,1,0],
         recent: [1,2,3,4,5].map((i) => ({ id: 'r' + i, title: ['تذكير التسجيل', 'نتائج المادة', 'موعد الامتحان', 'تحديث التطبيق', 'إعلان عام'][i - 1], at: Date.now() - i * 86400000, recipients: 500, ok: 480 - i * 20, invalid: i * 4, failed: i })) };
+    case 'admin_alerts_get':
+      return db.alertsOn !== false;
+    case 'admin_alerts_set':
+      db.alertsOn = p.p_on;
+      return { status: 'ok' };
+    case 'admin_alerts_test':
+      return { status: 'ok', recipients: 1 };
     case 'admin_banned_list':
       return db.students.filter((s) => s.banned).map((s) => ({ dept: s.dept, uid: s.uid, name: s.name, reason: s.ban_reason || null, banned_at: Date.now() - 86400000 }));
     case 'admin_abuse_devices':

@@ -20,3 +20,6 @@
 
 ## v0.10 — المحظورون والأجهزة والتعديل الجماعي
 - `admin_panel_v10_banned_abuse_bulk`: جدول `blocked_devices` (يُفرض في `api_claim` ويظهر كـ not_found)، `admin_banned_list`, `admin_abuse_devices`, `admin_device_block`, `admin_bulk_files`, `admin_bulk_marks` (معاينة ثم تنفيذ مع `p_expect`، القيم القديمة في سجل التدقيق).
+
+## v0.11 — تنبيهات المشرف
+- `admin_panel_v11_alerts` + `alerts_fix_type`: `admins.alerts`, `alert_state`, `app_private.fire_alert/alerts_check` (cron `alamati-alerts` كل 10 دقائق؛ تهدئة 3 ساعات لكل نوع)، `admin_alerts_get/set/test`. يصل التنبيه كرسالة تجربة إلى جهاز `test_student` للمشرف.

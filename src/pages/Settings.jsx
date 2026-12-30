@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import Icon from '../components/Icon.jsx';
-import { Field, Hero, Seg, useToast } from '../components/ui.jsx';
+import { Field, Hero, Seg, Switch, useToast } from '../components/ui.jsx';
 import { errText, rpc } from '../lib/api.js';
 import { useCatalog } from '../lib/catalog.js';
 import { DEMO, PANEL_VERSION, SUPABASE_URL } from '../config.js';
@@ -42,6 +42,30 @@ function TestStudent() {
   );
 }
 
+function Alerts() {
+  const toast = useToast();
+  const [on, setOn] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { rpc('admin_alerts_get').then(setOn).catch(() => setOn(null)); }, []);
+  const toggle = async (v) => {
+    setOn(v);
+    try { await rpc('admin_alerts_set', { p_on: v }); } catch (e) { setOn(!v); toast(errText(e), 'err'); }
+  };
+  const test = async () => {
+    setBusy(true);
+    try { await rpc('admin_alerts_test'); toast('أُرسل تنبيه تجريبي إلى جهازك.'); } catch (e) { toast(errText(e), 'err'); } finally { setBusy(false); }
+  };
+  if (on === null) return null;
+  return (
+    <section className="card form">
+      <h2>تنبيهات الأحداث المهمة</h2>
+      <p className="field-h">تصلك على جهاز «الإشعار التجريبي» أعلاه عند: فشل إرسال إشعارات، رموز إشعارات غير صالحة بكثرة، إشعارات عالقة، أو نشاط مريب في ربط الأجهزة. لا يتكرر التنبيه نفسه قبل مرور 3 ساعات.</p>
+      <div className="msg-top" style={{ justifyContent: 'space-between' }}><b>تفعيل التنبيهات</b><Switch checked={on} onChange={toggle} label="تفعيل التنبيهات" /></div>
+      <button className="ghost" disabled={busy || !on} onClick={test}><Icon name="bell" size={20} />إرسال تنبيه تجريبي</button>
+    </section>
+  );
+}
+
 export default function Settings({ onSignOut, go }) {
   const { settings, update } = useSettings();
   const [install, setInstall] = useState(null);
@@ -67,6 +91,7 @@ export default function Settings({ onSignOut, go }) {
       </section>
 
       <TestStudent />
+      <Alerts />
 
       {!standalone && (
         <section className="card form">
