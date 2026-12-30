@@ -9,7 +9,7 @@ const NATIVE = Capacitor.isNativePlatform();
 // حارس أساسي: مدخل تاريخ إضافي يمتص أول ضغطة رجوع، فنقرّر نحن ما يحدث بدل الخروج الفوري.
 // نافذة مفتوحة ← تُغلق. صفحة فرعية ← أمها. صفحة رئيسية لقسم ← الرئيسية. الرئيسية ← تنبيه ثم خروج عند الضغطة الثانية.
 // ملاحظة: أندرويد يتجاهل مدخلات pushState التي لا يسبقها لمس من المستخدم، لذا نضيف الحارس عند أول لمسة وبعد كل استهلاك له.
-const PARENT = { '/departments': '/more', '/msgstats': '/more', '/admins': '/more', '/audit': '/more', '/changelog': '/more', '/settings': '/more' };
+const PARENT = { '/departments': '/more', '/banned': '/more', '/devices': '/more', '/bulk': '/more', '/msgstats': '/more', '/admins': '/more', '/audit': '/more', '/changelog': '/more', '/settings': '/more' };
 let warnedAt = 0;
 let cur = location.hash.slice(1) || '/'; // نتتبّع المسار بأنفسنا: مدخل الحارس الأساسي قد يحمل # قديماً
 const hasGuard = () => !!history.state?.guard;

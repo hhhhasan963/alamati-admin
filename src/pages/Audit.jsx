@@ -21,6 +21,9 @@ const ACTIONS = {
   'student.ban': ['حظر طالباً', 'trash', 't-fail'],
   'student.unban': ['رفع حظر طالب', 'user', 't-ok'],
   'mark.edit': ['عدّل علامة', 'edit', 't-ex'],
+  'device.block': ['حظر جهازاً', 'phone', 't-fail'],
+  'device.unblock': ['رفع حظر جهاز', 'phone', 't-ok'],
+  'marks.bulk': ['تعديل جماعي للعلامات', 'edit', 't-fail'],
   'admin.role': ['غيّر دور مشرف', 'user', 't-ex'],
   undo: ['تراجع عن إجراء', 'refresh', 't-gd'],
   'notify.test_mark': ['إشعار علامة تجريبي', 'bell', 't-gd'],
@@ -40,6 +43,7 @@ function detail(a) {
   if (a.action === 'notify.test_mark') parts.push(`${d.subject}: ${d.total}`);
   if (a.action === 'student.ban' && d.reason) parts.push(d.reason);
   if (a.action.startsWith('admin.')) parts.push(a.target);
+  if (a.action === 'marks.bulk') parts.push(`${d.subject}: ${d.delta > 0 ? '+' : ''}${d.delta} على ${d.changed} علامة`);
   if (a.action === 'admin.role' && d.role) parts.push(d.role);
   return parts.filter(Boolean).join(' · ');
 }

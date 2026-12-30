@@ -11,6 +11,9 @@ import Admins from './pages/Admins.jsx';
 import Changelog from './pages/Changelog.jsx';
 import Departments from './pages/Departments.jsx';
 import MsgStats from './pages/MsgStats.jsx';
+import Banned from './pages/Banned.jsx';
+import BulkMarks from './pages/BulkMarks.jsx';
+import Devices from './pages/Devices.jsx';
 import Audit from './pages/Audit.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Login from './pages/Login.jsx';
@@ -28,12 +31,15 @@ const PAGES = [
   ['/versions', 'الإصدارات', 'phone', Versions],
   ['/departments', 'الأقسام', 'users', Departments],
   ['/msgstats', 'إحصاءات الرسائل', 'mail', MsgStats],
+  ['/banned', 'المحظورون', 'user', Banned],
+  ['/devices', 'الأجهزة المشبوهة', 'phone', Devices],
+  ['/bulk', 'تعديل جماعي', 'edit', BulkMarks],
   ['/admins', 'المشرفون', 'user', Admins],
   ['/audit', 'سجل التدقيق', 'eye', Audit],
   ['/changelog', 'سجل التغييرات', 'tag', Changelog],
   ['/settings', 'الإعدادات', 'gear', Settings],
 ];
-const MORE_PATHS = ['/more', '/departments', '/msgstats', '/admins', '/audit', '/changelog', '/settings'];
+const MORE_PATHS = ['/more', '/departments', '/msgstats', '/banned', '/devices', '/bulk', '/admins', '/audit', '/changelog', '/settings'];
 // شريط الجوال السفلي: 4 أقسام + «المزيد» (يضم المشرفين والسجل والإعدادات)
 const TABS = [
   ['/', 'الرئيسية', 'home'],

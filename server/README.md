@@ -17,3 +17,6 @@
 ## v0.09 — الأدوار والتراجع
 - `admin_panel_v9_roles_and_undo`: `admins.role` (owner/messages/viewer)، `app_private.need()`، `admin_admin_set_role`، `admin_undo`، `audit_log.undone_at`.
 - `fix_admin_mark_update_*`: أعمدة `theory_num/practical_num/total_num/status` محسوبة تلقائياً؛ «حجب» يُخزَّن في `total` ويُشتق منه `status`.
+
+## v0.10 — المحظورون والأجهزة والتعديل الجماعي
+- `admin_panel_v10_banned_abuse_bulk`: جدول `blocked_devices` (يُفرض في `api_claim` ويظهر كـ not_found)، `admin_banned_list`, `admin_abuse_devices`, `admin_device_block`, `admin_bulk_files`, `admin_bulk_marks` (معاينة ثم تنفيذ مع `p_expect`، القيم القديمة في سجل التدقيق).

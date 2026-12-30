@@ -23,7 +23,7 @@ const seed = () => ({
   ],
   students: [
     { dept: 11, uid: 20231045, name: 'أحمد محمد العلي', devices: 2, push: 1, last_seen: Date.now() - 3600000 },
-    { dept: 11, uid: 20231046, name: 'ليلى حسن الأحمد', devices: 1, push: 1, last_seen: Date.now() - 2 * day },
+    { dept: 11, uid: 20231046, banned: true, ban_reason: 'مشاركة الحساب', name: 'ليلى حسن الأحمد', devices: 1, push: 1, last_seen: Date.now() - 2 * day },
     { dept: 12, uid: 20221310, name: 'محمد خالد درويش', devices: 0, push: 0, last_seen: null },
   ],
   devices: [
@@ -105,6 +105,21 @@ export async function rpc(name, p = {}) {
     case 'admin_msg_stats':
       return { totals: { messages: 6, ok: 2400, invalid: 90, failed: 12 }, by_hour: [0,0,0,0,0,0,0,1,2,3,5,4,2,1,0,1,2,6,3,1,0,0,0,0], by_dow: [3,5,2,4,6,1,0],
         recent: [1,2,3,4,5].map((i) => ({ id: 'r' + i, title: ['تذكير التسجيل', 'نتائج المادة', 'موعد الامتحان', 'تحديث التطبيق', 'إعلان عام'][i - 1], at: Date.now() - i * 86400000, recipients: 500, ok: 480 - i * 20, invalid: i * 4, failed: i })) };
+    case 'admin_banned_list':
+      return db.students.filter((s) => s.banned).map((s) => ({ dept: s.dept, uid: s.uid, name: s.name, reason: s.ban_reason || null, banned_at: Date.now() - 86400000 }));
+    case 'admin_abuse_devices':
+      return [
+        { device_hash: 'a1b2c3d4e5f60718', attempts: 14, events: 3, kinds: { captcha_required: 3 }, ips: 4, last_at: Date.now() - 3600000, bound: null, blocked: !!db.blockedDev },
+        { device_hash: '99aa88bb77cc66dd', attempts: 6, events: 0, kinds: {}, ips: 1, last_at: Date.now() - 2 * day, bound: { dept: 11, uid: 20231046, name: 'ليلى حسن الأحمد' }, blocked: false },
+      ];
+    case 'admin_device_block':
+      db.blockedDev = p.p_blocked;
+      return { status: 'ok', unbound: 0 };
+    case 'admin_bulk_files':
+      return [{ file_id: 1, subject: 'برمجة 1', study_year: 1, term: 1, academic_year: '2025-2026', semester: 1, marks: 120 }, { file_id: 2, subject: 'رياضيات', study_year: 1, term: 1, academic_year: '2025-2026', semester: 1, marks: 98 }];
+    case 'admin_bulk_marks':
+      if (!p.p_apply) return { status: 'preview', subject: 'برمجة 1', total: 120, numeric: 118, changed: 110, sample: [{ mark_id: 1, before: '50', after: String(50 + p.p_delta) }, { mark_id: 2, before: '62', after: String(62 + p.p_delta) }] };
+      return { status: 'ok', changed: 110 };
     case 'admin_departments':
       return [['اللغة العربية', 11919, 640, 410, 280], ['اللغة الانكليزية', 8259, 520, 400, 300], ['التاريخ', 4848, 90, 40, 30], ['الآثار', 953, 0, 0, 0]].map(([name, students, devices, push, active_7d], i) => ({ id: i + 1, name, faculty: 'كلية الآداب', students, devices, push, active_7d }));
     case 'admin_templates':
