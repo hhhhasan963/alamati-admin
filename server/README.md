@@ -32,3 +32,4 @@
 - `inbox_type_and_push_respects_mute`: عناصر `app_inbox` تحمل `type` (marks/exam/announcement/update/general)؛ `msg_targets(..., p_type)` يستثني الأجهزة التي أوقفت النوع (`announce` يوقف كل رسائل اللوحة، و`exam`/`update`/`general` منفردة)؛ `app_inbox_mute` يقبل الآن `mark, changed, announce, exam, update, general`.
 - لم يُضف `channel_id` لرسائل اللوحة بعد: ينتظر إبلاغ المطوّر بصدور V0.34 للطلاب.
 - `notify-msg` (v4): `channel_id` لرسائل اللوحة = `exam` / `announcement` / `update`، وغير ذلك `general`.
+- `inbox_mute_per_type`: `announce` = الإعلانات فقط (لا كل رسائل اللوحة)؛ الإيقاف حسب نوع الرسالة (`announcement→announce`, `exam`, `update`, `general`) في الصندوق والعدد والإشعار؛ `app_inbox` تعيد `mute_kinds`. الإعلانات القديمة بلا رسالة لوحة تُعدّ `announcement`.
