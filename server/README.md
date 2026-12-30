@@ -36,3 +36,6 @@
 
 ## v0.13 — الاشتراكات
 - دوال `admin_subs/admin_sub_grant/admin_sub_revoke/admin_sub_remove_student` (من مطوّر التطبيق). `subscriptions_owner_only_writes`: المنح والإلغاء والحذف للمالك فقط عبر `need('owner')`، والقائمة لأي مشرف.
+
+## v0.14 — طلبات حذف الحساب
+- دوال `admin_deletion_requests/admin_deletion_done` (من مطوّر التطبيق). `deletion_requests_owner_and_alert`: التعليم كمُعالَج للمالك فقط، و`alerts_check` ينبّه المشرف على هاتفه بطلبات حذف جديدة (تهدئة 3 ساعات).

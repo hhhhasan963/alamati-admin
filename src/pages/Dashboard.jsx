@@ -14,6 +14,8 @@ const STATS = [
 
 export default function Dashboard({ go }) {
   const st = useLoad(() => rpc('admin_stats'), []);
+  const del = useLoad(() => rpc('admin_deletion_requests').catch(() => null), []);
+  const pendingDel = (del.data?.items || []).filter((r) => !r.handled_at).length;
   const d = st.data;
   const versions = Array.isArray(d?.versions) ? d.versions : [];
   const max = Math.max(1, ...versions.map((v) => v.count || 0));
@@ -22,6 +24,11 @@ export default function Dashboard({ go }) {
     <div className="page">
       <Hero home title="لوحة التحكم" sub={getSession()?.email} actions={<HeroBtn icon="refresh" label="تحديث" onClick={st.reload} disabled={st.loading} spin={st.loading} />} />
 
+      {pendingDel > 0 && (
+        <button className="card" onClick={() => go('/deletions')} style={{ textAlign: 'start', borderColor: 'var(--danger, #b3261e)', display: 'flex', gap: 10, alignItems: 'center' }}>
+          <Icon name="alert" /><span><b>{pendingDel} طلب حذف حساب بانتظار المعالجة</b><br /><small>اضغط للمراجعة</small></span>
+        </button>
+      )}
       <div className="quick">
         <button className="qbtn" onClick={() => go('/messages')}><span className="ico"><Icon name="send" /></span>الرسائل</button>
         <button className="qbtn" onClick={() => go('/versions')}><span className="ico"><Icon name="tag" /></span>الإصدارات</button>

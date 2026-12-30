@@ -142,6 +142,14 @@ export async function rpc(name, p = {}) {
       persist();
       return { status: 'ok' };
     }
+    case 'admin_deletion_requests':
+      db.dels ??= [{ id: 3, user_id: 'u3', email: 'esraa@example.com', created_at: Date.now() - 6 * 3600000, handled_at: null }, { id: 2, user_id: 'u2', email: 'old@example.com', created_at: Date.now() - 9 * day, handled_at: Date.now() - 8 * day }];
+      return { status: 'ok', items: db.dels };
+    case 'admin_deletion_done': {
+      const r = db.dels.find((x) => x.id === p.p_id);
+      if (r) { r.handled_at = Date.now(); persist(); }
+      return { status: r ? 'ok' : 'not_found' };
+    }
     case 'admin_banned_list':
       return db.students.filter((s) => s.banned).map((s) => ({ dept: s.dept, uid: s.uid, name: s.name, reason: s.ban_reason || null, banned_at: Date.now() - 86400000 }));
     case 'admin_abuse_devices':
