@@ -202,7 +202,7 @@ function Detail({ s, cat, onClose, go, onChanged, onMoved }) {
       <BanSheet open={ban} onClose={() => setBan(false)} banned={!!i?.banned} devices={dev.data?.length || 0} busy={busy}
         onConfirm={(reason) => run(() => rpc('admin_student_ban', { p_dept: s.dept, p_uid: s.uid, p_banned: !i?.banned, p_reason: reason }), i?.banned ? 'رُفع الحظر.' : 'حُظر الحساب وفُصلت أجهزته.', () => { setBan(false); info.reload(); dev.reload(); onChanged(); })} />
 
-      <Diag open={diag} onClose={() => setDiag(false)} dept={s.dept} uid={s.uid} />
+      <Diag open={diag && !!s} onClose={() => setDiag(false)} dept={s?.dept} uid={s?.uid} />
       <TestMark open={testMark} onClose={() => setTestMark(false)} busy={busy} pushDevices={pushDevices} name={i?.name}
         onSend={(v) => run(() => rpc('admin_send_test_mark', { p_dept: s.dept, p_uid: s.uid, p_subject: v.subject, p_total: v.total, p_label: v.label }), (r) => `أُرسل إشعار تجريبي إلى ${r?.devices ?? 1} جهاز.`, () => setTestMark(false))} />
     </>
