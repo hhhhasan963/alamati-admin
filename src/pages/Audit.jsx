@@ -21,6 +21,7 @@ const ACTIONS = {
   'student.ban': ['حظر طالباً', 'trash', 't-fail'],
   'student.unban': ['رفع حظر طالب', 'user', 't-ok'],
   'mark.edit': ['عدّل علامة', 'edit', 't-ex'],
+  'account.delete': ['حذف حساباً نهائياً', 'trash', 't-fail'],
   'deletion.done': ['عالج طلب حذف حساب', 'trash', 't-ok'],
   'sub.grant': ['منح/جدّد اشتراكاً', 'user', 't-ok'],
   'sub.revoke': ['ألغى اشتراكاً', 'user', 't-fail'],

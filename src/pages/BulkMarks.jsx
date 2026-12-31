@@ -43,7 +43,7 @@ export default function BulkMarks({ go }) {
   return (
     <div className="page">
       <Hero title="تعديل جماعي" sub="إضافة أو خصم درجات من مادة كاملة" back={() => go('/more')} />
-      <p className="field-h">يُطبَّق على «المجموع» الرقمي فقط ضمن 0–100. تُرسَل للطلاب إشعارات «تم تعديل علامة» عن الفصل الحالي. لا تراجع تلقائياً لهذه العملية (تُحفظ القيم القديمة في سجل التدقيق).</p>
+      <p className="field-h">يُطبَّق على «المجموع» الرقمي فقط ضمن 0–100. تُرسَل للطلاب إشعارات «تم تعديل علامة» عن الفصل الحالي. يمكن التراجع عنها من «سجل التدقيق» (للمالك) ما دامت العلامات لم تتغير بعدها.</p>
       <Field label="القسم">
         <select className="inp" value={dept} onChange={(e) => { setDept(e.target.value); setFile(null); setPrev(null); }}>
           <option value="">اختر القسم…</option>

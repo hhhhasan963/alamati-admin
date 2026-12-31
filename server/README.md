@@ -39,3 +39,10 @@
 
 ## v0.14 — طلبات حذف الحساب
 - دوال `admin_deletion_requests/admin_deletion_done` (من مطوّر التطبيق). `deletion_requests_owner_and_alert`: التعليم كمُعالَج للمالك فقط، و`alerts_check` ينبّه المشرف على هاتفه بطلبات حذف جديدة (تهدئة 3 ساعات).
+
+## v0.15
+- `admin_account_delete(p_request_id, p_confirm_email)` (owner): deletes auth user (cascade), marks request handled, audit `account.delete`.
+- `admin_student_diag(p_dept, p_uid)`: devices/token/mute/unread + last pushes.
+- `admin_list` returns `reads` per message; `alerts_check` fires `sub_expiry` (7 days).
+- `admin_undo` supports `marks.bulk`.
+- Urgent messages: `messages.urgent`, `p_urgent` in admin_send/admin_update_scheduled (owner), bypasses per-type mute; notify-msg v5 prefixes ⚠️.

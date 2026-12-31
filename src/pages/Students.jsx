@@ -89,6 +89,7 @@ function Detail({ s, cat, onClose, go, onChanged, onMoved }) {
   const [editMark, setEditMark] = useState(null);
   const [ban, setBan] = useState(false);
   const [testMark, setTestMark] = useState(false);
+  const [diag, setDiag] = useState(false);
   const i = info.data;
 
   const run = async (fn, ok, after) => {
@@ -140,6 +141,7 @@ function Detail({ s, cat, onClose, go, onChanged, onMoved }) {
             <div className="tpl-row">
               <button className="ghost" onClick={() => setEditStu(true)} disabled={!i || !isOwner}><Icon name="edit" size={20} />تعديل البيانات</button>
               <button className="ghost" onClick={message} disabled={!canMessage}><Icon name="send" size={20} />إرسال رسالة</button>
+              <button className="ghost" onClick={() => setDiag(true)} disabled={!i}><Icon name="eye" size={20} />تشخيص الإشعارات</button>
               <button className="ghost" onClick={() => setTestMark(true)} disabled={!i || !isOwner}><Icon name="bell" size={20} />إشعار علامة تجريبي</button>
               <button className={`ghost${i?.banned ? '' : ' danger'}`} onClick={() => setBan(true)} disabled={!i || !isOwner}><Icon name="trash" size={20} />{i?.banned ? 'رفع الحظر' : 'حظر الحساب'}</button>
             </div>
@@ -200,6 +202,7 @@ function Detail({ s, cat, onClose, go, onChanged, onMoved }) {
       <BanSheet open={ban} onClose={() => setBan(false)} banned={!!i?.banned} devices={dev.data?.length || 0} busy={busy}
         onConfirm={(reason) => run(() => rpc('admin_student_ban', { p_dept: s.dept, p_uid: s.uid, p_banned: !i?.banned, p_reason: reason }), i?.banned ? 'رُفع الحظر.' : 'حُظر الحساب وفُصلت أجهزته.', () => { setBan(false); info.reload(); dev.reload(); onChanged(); })} />
 
+      <Diag open={diag} onClose={() => setDiag(false)} dept={s.dept} uid={s.uid} />
       <TestMark open={testMark} onClose={() => setTestMark(false)} busy={busy} pushDevices={pushDevices} name={i?.name}
         onSend={(v) => run(() => rpc('admin_send_test_mark', { p_dept: s.dept, p_uid: s.uid, p_subject: v.subject, p_total: v.total, p_label: v.label }), (r) => `أُرسل إشعار تجريبي إلى ${r?.devices ?? 1} جهاز.`, () => setTestMark(false))} />
     </>
@@ -305,6 +308,58 @@ function TestMark({ open, onClose, onSend, busy, pushDevices, name }) {
         </div>
         {pushDevices === 0 && <p className="field-h" role="alert">لا يوجد جهاز مفعّل للإشعارات لهذا الطالب.</p>}
       </div>
+    </Sheet>
+  );
+}
+
+const MUTE_NAMES = { mark: 'علامات جديدة', changed: 'تعديل علامات', announce: 'الإعلانات', exam: 'الامتحانات', update: 'التحديثات', general: 'عام' };
+const RES = { ok: 'وصل إلى FCM', sent: 'وصل إلى FCM', invalid: 'رمز غير صالح', failed: 'فشل', pending: 'قيد الإرسال', sending: 'قيد الإرسال' };
+
+function Diag({ open, onClose, dept, uid }) {
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    if (!open) return undefined;
+    let live = true;
+    setD(null); setErr('');
+    rpc('admin_student_diag', { p_dept: dept, p_uid: uid }).then((r) => live && setD(r)).catch((e) => live && setErr(errText(e)));
+    return () => { live = false; };
+  }, [open, dept, uid]);
+  const devices = d?.devices || [];
+  const problems = [];
+  if (d?.banned) problems.push('الحساب محظور.');
+  if (d && !devices.length) problems.push('لا يوجد جهاز مربوط بهذا الطالب.');
+  if (d && devices.length && !devices.some((x) => x.has_token)) problems.push('لا يوجد رمز إشعارات على أي جهاز (لم يسمح بالإشعارات أو لم يفتح التطبيق بعد).');
+  return (
+    <Sheet open={open} onClose={onClose} title="تشخيص الإشعارات" tall>
+      {err && <p className="field-h" style={{ color: 'var(--danger, #b3261e)' }}>{err}</p>}
+      {!d && !err && <p className="field-h">جارٍ الفحص…</p>}
+      {d && (
+        <div className="form">
+          {problems.length ? problems.map((x) => <p key={x} className="field-h" style={{ color: 'var(--danger, #b3261e)' }}>• {x}</p>) : <p className="field-h">لا مشكلة ظاهرة على مستوى الحساب.</p>}
+          {devices.map((x) => (
+            <div className="sum" key={x.hash}>
+              <div><span>الجهاز</span><b dir="ltr">{x.hash}</b></div>
+              <div><span>رمز الإشعارات</span><b>{x.has_token ? 'موجود' : 'غير موجود'}</b></div>
+              <div><span>آخر ظهور</span><b><bdi>{x.last_seen ? fmtDateTime(toMs(x.last_seen)) : '—'}</bdi></b></div>
+              <div><span>نسخة التطبيق</span><b>{x.app_ver ?? 'غير معروفة'}</b></div>
+              <div><span>إخفاء العلامة في الإشعار</span><b>{x.hide_mark ? 'نعم' : 'لا'}</b></div>
+              <div><span>أنواع موقوفة</span><b>{x.muted?.length ? x.muted.map((k) => MUTE_NAMES[k] || k).join('، ') : 'لا شيء'}</b></div>
+              <div><span>رسائل غير مقروءة</span><b className="num">{x.unread}</b></div>
+            </div>
+          ))}
+          {d.marks_push?.length > 0 && (
+            <div className="sum"><div><span><b>آخر إشعارات العلامات</b></span><b /></div>
+              {d.marks_push.map((m, n) => <div key={n}><span>{m.kind === 'changed' ? 'تعديل علامة' : 'علامة جديدة'} · <bdi>{fmtDateTime(toMs(m.at))}</bdi></span><b>{RES[m.state] || m.state}</b></div>)}
+            </div>
+          )}
+          {d.messages?.length > 0 && (
+            <div className="sum"><div><span><b>آخر رسائل اللوحة</b></span><b /></div>
+              {d.messages.map((m, n) => <div key={n}><span>{m.title} · <bdi>{fmtDateTime(toMs(m.at))}</bdi></span><b>{RES[m.result] || m.result}</b></div>)}
+            </div>
+          )}
+        </div>
+      )}
     </Sheet>
   );
 }

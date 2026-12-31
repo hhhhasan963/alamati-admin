@@ -51,13 +51,13 @@ async function accessToken(force = false): Promise<string> {
   return cached.token;
 }
 
-type Row = { queue_id: number; token: string; type: string; title: string; body: string; message_id: string; url?: string | null };
+type Row = { queue_id: number; token: string; type: string; title: string; body: string; message_id: string; url?: string | null; urgent?: boolean };
 // قنوات أندرويد (تُنشأ في التطبيق V0.34 فما بعد)
 const CHANNELS: Record<string, string> = { exam: 'exam', announcement: 'announcement', update: 'update' };
 const message = (r: Row) => ({
   message: {
     token: r.token,
-    notification: { title: r.title.slice(0, 60), body: r.body.slice(0, 240) },
+    notification: { title: `${r.urgent ? '⚠️ ' : ''}${r.title}`.slice(0, 60), body: r.body.slice(0, 240) },
     data: { type: String(r.type), msg: String(r.message_id), ...(r.url && /^https:\/\//.test(r.url) ? { url: String(r.url).slice(0, 500) } : {}) }, // قيم data نصوص فقط
     android: { priority: 'HIGH', ttl: '86400s', notification: { channel_id: CHANNELS[String(r.type)] ?? 'general', tag: `msg${r.message_id}`, icon: 'ic_stat_notify', color: '#17407F' } },
   },

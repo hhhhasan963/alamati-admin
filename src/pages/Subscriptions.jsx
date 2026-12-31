@@ -21,7 +21,11 @@ export default function Subscriptions({ go }) {
   const [revoke, setRevoke] = useState(null);
   const [rem, setRem] = useState(null); // { sub, s }
   const [busy, setBusy] = useState(false);
-  const items = st.data?.items || [];
+  const [soon, setSoon] = useState(false);
+  const all = st.data?.items || [];
+  const isSoon = (s) => s.status === 'active' && toMs(s.expires_at) - Date.now() <= 7 * 86400000;
+  const soonCount = all.filter(isSoon).length;
+  const items = soon ? all.filter(isSoon) : all;
 
   const run = async (fn, okMsg, after) => {
     setBusy(true);
@@ -47,6 +51,7 @@ export default function Subscriptions({ go }) {
         <input className="inp grow" dir="ltr" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث بالبريد" />
         <button className="ghost" type="submit"><Icon name="eye" size={20} /></button>
       </form>
+      {soonCount > 0 && <button className={soon ? 'primary' : 'ghost'} onClick={() => setSoon(!soon)}><Icon name="alert" size={20} />{soonCount} تنتهي خلال 7 أيام{soon ? ' (إظهار الكل)' : ''}</button>}
       {st.loading && !st.data && <Skeleton rows={3} h={100} />}
       {st.error && !st.data && <ErrorBox text={errText(st.error)} onRetry={st.reload} />}
       {st.data && !items.length && <Empty icon="user" title="لا اشتراكات">{applied ? 'لا نتائج لهذا البريد.' : 'أضف أول اشتراك بالزر أدناه.'}</Empty>}
@@ -58,7 +63,7 @@ export default function Subscriptions({ go }) {
           </div>
           <div className="meta">
             <span>الطلاب {s.students.length} / {s.max_students}</span>
-            <span>ينتهي <bdi>{fmtDate(toMs(s.expires_at))}</bdi></span>
+            <span style={isSoon(s) ? { color: 'var(--danger, #b3261e)', fontWeight: 700 } : undefined}>ينتهي <bdi>{fmtDate(toMs(s.expires_at))}</bdi></span>
           </div>
           {s.note && <p className="field-h">{s.note}</p>}
           {s.students.map((t) => (

@@ -84,14 +84,18 @@ export async function rpc(name, p = {}) {
       return { admin: true, role: 'owner' };
     case 'admin_stats':
       return { bound_devices: 3412, push_devices: 2780, active_7d: 2150, messages_7d: db.messages.length, scheduled: db.messages.filter((m) => m.scheduled_at && !m.released_at).length, latest_version: 'V0.28', versions: [{ name: 'V0.28', count: 1840 }, { name: 'V0.27', count: 1010 }, { name: 'V0.24', count: 362 }, { name: 'غير معروف', count: 200 }] };
+    case 'admin_student_diag':
+      return { status: 'ok', banned: false, devices: [{ hash: 'a1b2c3d4', last_seen: Date.now() - 3600000, app_ver: 'V0.34', has_token: true, hide_mark: false, token_updated: Date.now() - 86400000, muted: ['exam'], unread: 2 }, { hash: 'e5f6a7b8', last_seen: Date.now() - 9 * 86400000, app_ver: null, has_token: false, hide_mark: true, token_updated: null, muted: [], unread: 0 }], marks_push: [{ kind: 'mark', state: 'sent', at: Date.now() - 7200000 }], messages: [{ title: 'موعد الامتحان', result: 'ok', at: Date.now() - 86400000 }] };
+    case 'admin_account_delete':
+      return { status: p.p_confirm_email === 'esraa@example.com' ? 'ok' : 'email_mismatch', had_account: true };
     case 'admin_list':
-      return [...db.messages].sort((a, b) => b.created_at - a.created_at);
+      return [...db.messages].map((m) => ({ reads: 5, ...m })).sort((a, b) => b.created_at - a.created_at);
     case 'admin_preview':
       return { count: audienceCount(p) };
     case 'admin_send': {
       const sched = p.p_scheduled ? Date.parse(p.p_scheduled) : null;
       const later = sched && sched > Date.now() + 30000;
-      const m = { scheduled_at: later ? sched : null, released_at: later ? null : Date.now(), id: 'm' + Date.now(), type: p.p_type, title: p.p_title, body: p.p_body, created_at: Date.now(), push: p.p_push, dept_ids: p.p_dept_ids, years: p.p_years, students: p.p_students, url: p.p_url || null, expires_at: p.p_expires ? Date.parse(p.p_expires) : null, recipients: p.p_push && !later ? audienceCount(p) : 0 };
+      const m = { scheduled_at: later ? sched : null, released_at: later ? null : Date.now(), id: 'm' + Date.now(), type: p.p_type, title: p.p_title, body: p.p_body, created_at: Date.now(), push: p.p_push, dept_ids: p.p_dept_ids, years: p.p_years, students: p.p_students, url: p.p_url || null, urgent: !!p.p_urgent, reads: 0, expires_at: p.p_expires ? Date.parse(p.p_expires) : null, recipients: p.p_push && !later ? audienceCount(p) : 0 };
       db.messages.unshift(m);
       db.audit.unshift({ id: Date.now(), at: Date.now(), admin_email: 'admin@example.com', action: later ? 'message.schedule' : 'message.send', target: m.id, detail: { title: m.title, recipients: m.recipients } });
       persist();
