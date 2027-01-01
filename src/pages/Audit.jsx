@@ -23,6 +23,10 @@ const ACTIONS = {
   'mark.edit': ['عدّل علامة', 'edit', 't-ex'],
   'account.delete': ['حذف حساباً نهائياً', 'trash', 't-fail'],
   'deletion.done': ['عالج طلب حذف حساب', 'trash', 't-ok'],
+  'schedule.mode': ['غيّر وضع البرنامج', 'gear', 't-ok'],
+  'schedule.import': ['استورد برنامج امتحانات', 'download', 't-ok'],
+  'schedule.delete': ['حذف موعد امتحان', 'trash', 't-fail'],
+  'schedule.clear': ['مسح برنامج قسم', 'trash', 't-fail'],
   'sub.grant': ['منح/جدّد اشتراكاً', 'user', 't-ok'],
   'sub.revoke': ['ألغى اشتراكاً', 'user', 't-fail'],
   'sub.remove_student': ['حذف طالباً من اشتراك', 'user', 't-fail'],
@@ -48,7 +52,7 @@ function detail(a) {
   if (a.action === 'notify.test_mark') parts.push(`${d.subject}: ${d.total}`);
   if (a.action === 'student.ban' && d.reason) parts.push(d.reason);
   if (a.action.startsWith('admin.')) parts.push(a.target);
-  if (a.action === 'sub.grant') parts.push(`${d.max} طلاب · ${d.days} يوماً`);
+  if (a.action === 'sub.grant') parts.push(`${Math.max((d.max || 1) - 1, 0)} أصدقاء · ${d.days} يوماً`);
   if (a.action === 'marks.bulk') parts.push(`${d.subject}: ${d.delta > 0 ? '+' : ''}${d.delta} على ${d.changed} علامة`);
   if (a.action === 'admin.role' && d.role) parts.push(d.role);
   return parts.filter(Boolean).join(' · ');

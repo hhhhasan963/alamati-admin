@@ -8,7 +8,7 @@ import { useRole } from '../lib/role.js';
 import { fmtDate, toMs, useLoad } from '../lib/util.js';
 
 const ST = { active: ['فعّال', 't-ok'], expired: ['منتهٍ', 'gray'], revoked: ['ملغى', 't-fail'] };
-const NOTE = { no_account: 'لا يوجد حساب بهذا البريد، أو لم يوثّق بريده بعد.', bad_request: 'القيم غير صحيحة: العدد من 1 إلى 100 والمدة من 1 إلى 3650 يوماً.', not_found: 'العنصر غير موجود.' };
+const NOTE = { no_account: 'لا يوجد حساب بهذا البريد، أو لم يوثّق بريده بعد.', bad_request: 'القيم غير صحيحة: عدد الأصدقاء من 0 إلى 99 والمدة من 1 إلى 3650 يوماً.', not_found: 'العنصر غير موجود.' };
 
 export default function Subscriptions({ go }) {
   const [q, setQ] = useState('');
@@ -38,15 +38,15 @@ export default function Subscriptions({ go }) {
     } catch (e) { toast(errText(e), 'err'); } finally { setBusy(false); }
   };
 
-  const openGrant = (s) => setGrant(s ? { email: s.email, max: String(s.max_students), days: '90', note: s.note || '', cur: s } : { email: '', max: '3', days: '90', note: '', cur: null });
+  const openGrant = (s) => setGrant(s ? { email: s.email, max: String(s.friends_max ?? Math.max((s.max_students || 1) - 1, 0)), days: '90', note: s.note || '', cur: s } : { email: '', max: '2', days: '90', note: '', cur: null });
   const g = grant;
   const max = Number(g?.max), days = Number(g?.days);
-  const valid = g && /^\S+@\S+\.\S+$/.test(g.email.trim()) && Number.isInteger(max) && max >= 1 && max <= 100 && Number.isInteger(days) && days >= 1 && days <= 3650;
+  const valid = g && /^\S+@\S+\.\S+$/.test(g.email.trim()) && Number.isInteger(max) && max >= 0 && max <= 99 && Number.isInteger(days) && days >= 1 && days <= 3650;
   const shrink = g?.cur && g.cur.students.length > max;
 
   return (
     <div className="page has-fab">
-      <Hero title="الاشتراكات" sub="حسابات تتابع أكثر من طالب" back={() => go('/more')} actions={<HeroBtn icon="refresh" label="تحديث" onClick={st.reload} disabled={st.loading} spin={st.loading} />} />
+      <Hero title="الاشتراكات" sub="حسابات تتابع أصدقاءها" back={() => go('/more')} actions={<HeroBtn icon="refresh" label="تحديث" onClick={st.reload} disabled={st.loading} spin={st.loading} />} />
       <form className="card" style={{ display: 'flex', gap: 8 }} onSubmit={(e) => { e.preventDefault(); setApplied(q); }}>
         <input className="inp grow" dir="ltr" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث بالبريد" />
         <button className="ghost" type="submit"><Icon name="eye" size={20} /></button>
@@ -62,7 +62,7 @@ export default function Subscriptions({ go }) {
             <Badge cls={ST[s.status]?.[1]}>{ST[s.status]?.[0] || s.status}</Badge>
           </div>
           <div className="meta">
-            <span>الطلاب {s.students.length} / {s.max_students}</span>
+            <span>الأصدقاء {s.students.length} / {s.friends_max ?? Math.max((s.max_students || 1) - 1, 0)}</span>
             <span style={isSoon(s) ? { color: 'var(--danger, #b3261e)', fontWeight: 700 } : undefined}>ينتهي <bdi>{fmtDate(toMs(s.expires_at))}</bdi></span>
           </div>
           {s.note && <p className="field-h">{s.note}</p>}
@@ -82,13 +82,13 @@ export default function Subscriptions({ go }) {
       ))}
       {isOwner && <button className="fab" onClick={() => openGrant(null)}><Icon name="plus" size={22} />اشتراك جديد</button>}
 
-      <Sheet open={!!g} onClose={() => setGrant(null)} title={g?.cur ? 'تجديد الاشتراك' : 'اشتراك جديد'} footer={<button className="primary" disabled={!valid || busy} onClick={() => run(() => rpc('admin_sub_grant', { p_email: g.email.trim(), p_max: max, p_days: days, p_note: g.note.trim() || null }), (r) => `تم الحفظ. ينتهي ${fmtDate(toMs(r.expires_at))}.`, () => setGrant(null))}>{busy ? 'جارٍ الحفظ…' : 'حفظ'}</button>}>
+      <Sheet open={!!g} onClose={() => setGrant(null)} title={g?.cur ? 'تجديد الاشتراك' : 'اشتراك جديد'} footer={<button className="primary" disabled={!valid || busy} onClick={() => run(() => rpc('admin_sub_grant', { p_email: g.email.trim(), p_max: max + 1, p_days: days, p_note: g.note.trim() || null }), (r) => `تم الحفظ. ينتهي ${fmtDate(toMs(r.expires_at))}.`, () => setGrant(null))}>{busy ? 'جارٍ الحفظ…' : 'حفظ'}</button>}>
         {g && (
           <div className="form">
             <Field label="بريد الحساب">
               <input className="inp" dir="ltr" type="email" value={g.email} disabled={!!g.cur} onChange={(e) => setGrant({ ...g, email: e.target.value })} placeholder="parent@example.com" />
             </Field>
-            <Field label="عدد الطلاب المسموح (1–100، يشمل الطالب الأول)">
+            <Field label="عدد الأصدقاء المسموح (0–99)" hint="لا يشمل صاحب الحساب نفسه.">
               <input className="inp" dir="ltr" inputMode="numeric" value={g.max} onChange={(e) => setGrant({ ...g, max: e.target.value.replace(/\D/g, '') })} />
             </Field>
             <Field label="المدة بالأيام من الآن (1–3650)" hint={g.cur ? `ينتهي حالياً ${fmtDate(toMs(g.cur.expires_at))}. التجديد لا يضيف على المدة المتبقية: ينتهي بعد هذه المدة من الآن.` : 'يبدأ الاشتراك الآن.'}>
@@ -97,7 +97,7 @@ export default function Subscriptions({ go }) {
             <Field label="ملاحظة (اختياري)">
               <input className="inp" value={g.note} maxLength={100} onChange={(e) => setGrant({ ...g, note: e.target.value })} placeholder="مثال: دفع نقدي" />
             </Field>
-            {shrink && <p className="field-h" style={{ color: 'var(--danger, #b3261e)' }}>تنبيه: لدى الحساب {g.cur.students.length} طلاب مضافون، والعدد الجديد {max}. تقليل العدد لا يحذف أحداً منهم.</p>}
+            {shrink && <p className="field-h" style={{ color: 'var(--danger, #b3261e)' }}>تنبيه: لدى الحساب {g.cur.students.length} أصدقاء مضافين، والعدد الجديد {max}. تقليل العدد لا يحذف أحداً منهم.</p>}
             {g.cur?.status === 'revoked' && <p className="field-h">الاشتراك ملغى، والتجديد يعيد تفعيله.</p>}
           </div>
         )}
@@ -105,8 +105,8 @@ export default function Subscriptions({ go }) {
       <ConfirmSheet open={!!revoke} title="إلغاء الاشتراك؟" confirmLabel="إلغاء الاشتراك" danger busy={busy} onConfirm={() => run(() => rpc('admin_sub_revoke', { p_id: revoke.id }), 'أُلغي الاشتراك.', () => setRevoke(null))} onClose={() => setRevoke(null)}>
         سيفقد <bdi dir="ltr">{revoke?.email}</bdi> متابعة الطلاب الإضافيين فوراً. يمكن تجديده لاحقاً.
       </ConfirmSheet>
-      <ConfirmSheet open={!!rem} title="حذف الطالب من الاشتراك؟" confirmLabel="حذف" danger busy={busy} onConfirm={() => run(() => rpc('admin_sub_remove_student', { p_id: rem.sub.id, p_dept: rem.s.department_id, p_uid: rem.s.university_id }), 'حُذف الطالب من الاشتراك.', () => setRem(null))} onClose={() => setRem(null)}>
-        سيُحذف {rem?.s.name || 'الطالب'} من اشتراك <bdi dir="ltr">{rem?.sub.email}</bdi>. قد يُضاف الطالب الأول للجهاز من جديد تلقائياً عند إضافة طالب آخر.
+      <ConfirmSheet open={!!rem} title="حذف الصديق من الاشتراك؟" confirmLabel="حذف" danger busy={busy} onConfirm={() => run(() => rpc('admin_sub_remove_student', { p_id: rem.sub.id, p_dept: rem.s.department_id, p_uid: rem.s.university_id }), 'حُذف الصديق من الاشتراك.', () => setRem(null))} onClose={() => setRem(null)}>
+        سيُحذف {rem?.s.name || 'الطالب'} من أصدقاء <bdi dir="ltr">{rem?.sub.email}</bdi>.
       </ConfirmSheet>
     </div>
   );

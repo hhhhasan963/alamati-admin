@@ -116,10 +116,47 @@ export async function rpc(name, p = {}) {
       return { status: 'ok' };
     case 'admin_alerts_test':
       return { status: 'ok', recipients: 1 };
+    case 'admin_schedule_overview': {
+      db.sch ??= { settings: [{ scope: 'global', key: null, mode: 'exam' }], exams: [] };
+      const depts = catalog().flatMap((f) => f.departments.map((d) => d.id));
+      return { status: 'ok', settings: db.sch.settings, depts: depts.map((id) => {
+        const st = db.sch.settings.find((x) => x.scope === 'department' && String(x.key) === String(id)) || db.sch.settings.find((x) => x.scope === 'global');
+        return { department_id: id, subjects: 40, exams: db.sch.exams.filter((e) => e.dept === id).length, mode: st?.mode || 'off' };
+      }) };
+    }
+    case 'admin_schedule_set_mode': {
+      db.sch ??= { settings: [], exams: [] };
+      db.sch.settings = db.sch.settings.filter((x) => !(x.scope === p.p_scope && String(x.key ?? '') === String(p.p_key ?? '')));
+      if (p.p_mode) db.sch.settings.push({ scope: p.p_scope, key: p.p_key, mode: p.p_mode });
+      persist();
+      return { status: 'ok' };
+    }
+    case 'admin_schedule_list': {
+      db.sch ??= { settings: [], exams: [] };
+      return { status: 'ok', items: db.sch.exams.filter((e) => e.dept === p.p_dept) };
+    }
+    case 'admin_schedule_delete':
+      db.sch.exams = db.sch.exams.filter((e) => e.id !== p.p_id); persist(); return { status: 'ok' };
+    case 'admin_schedule_clear': {
+      const n = db.sch.exams.filter((e) => e.dept === p.p_dept).length;
+      db.sch.exams = db.sch.exams.filter((e) => e.dept !== p.p_dept); persist();
+      return { status: 'ok', deleted: n };
+    }
+    case 'admin_schedule_import': {
+      db.sch ??= { settings: [], exams: [] };
+      const ex = p.p_data?.exams;
+      if (!Array.isArray(ex)) return { status: 'bad_format' };
+      const errors = ex.map((e, i) => (/^\d{4}-\d{2}-\d{2}$/.test(e?.date || '') ? (/^([01]\d|2[0-3]):[0-5]\d$/.test(e?.time || '') ? null : { i: i + 1, error: 'bad_time' }) : { i: i + 1, error: 'bad_date' })).filter(Boolean);
+      if (errors.length) return { status: 'invalid', errors, error_count: errors.length };
+      if (p.p_dry) return { status: 'dry', count: ex.length, subjects: new Set(ex.map((e) => e.course || e.subject_id)).size, replaces: 0 };
+      ex.forEach((e, i) => db.sch.exams.push({ id: Date.now() + i, dept: e.department_id || 11, subject_id: e.subject_id || i, name: e.course || 'مادة ' + (e.subject_id || i), year: e.year || 3, term: 1, date: e.date, time: e.time, room: e.room || null }));
+      persist();
+      return { status: 'ok', count: ex.length, subjects: ex.length, replaced: 0, notified: p.p_notify ? 3 : 0 };
+    }
     case 'admin_subs': {
       db.subs ??= [
-        { id: 1, email: 'parent1@example.com', max_students: 3, expires_at: Date.now() + 60 * day, revoked_at: null, note: 'دفع نقدي', created_at: Date.now() - 20 * day, status: 'active', students: [{ department_id: 11, university_id: 20231045, name: 'أحمد محمد العلي', added_at: Date.now() - 19 * day }, { department_id: 11, university_id: 20231046, name: 'ليلى حسن الأحمد', added_at: Date.now() - 10 * day }] },
-        { id: 2, email: 'old@example.com', max_students: 2, expires_at: Date.now() - 5 * day, revoked_at: null, note: null, created_at: Date.now() - 100 * day, status: 'expired', students: [] },
+        { id: 1, email: 'parent1@example.com', max_students: 3, friends_max: 2, expires_at: Date.now() + 60 * day, revoked_at: null, note: 'دفع نقدي', created_at: Date.now() - 20 * day, status: 'active', students: [{ department_id: 11, university_id: 20231045, name: 'أحمد محمد العلي', added_at: Date.now() - 19 * day }, { department_id: 11, university_id: 20231046, name: 'ليلى حسن الأحمد', added_at: Date.now() - 10 * day }] },
+        { id: 2, email: 'old@example.com', max_students: 2, friends_max: 1, expires_at: Date.now() - 5 * day, revoked_at: null, note: null, created_at: Date.now() - 100 * day, status: 'expired', students: [] },
       ];
       const q = String(p.p_q || '').toLowerCase();
       return { status: 'ok', items: db.subs.filter((s) => !q || s.email.includes(q)) };
@@ -129,7 +166,7 @@ export async function rpc(name, p = {}) {
       db.subs ??= [];
       const exp = Date.now() + p.p_days * day;
       const cur = db.subs.find((s) => s.email === p.p_email);
-      if (cur) Object.assign(cur, { max_students: p.p_max, expires_at: exp, note: p.p_note, revoked_at: null, status: 'active' });
+      if (cur) Object.assign(cur, { max_students: p.p_max, friends_max: Math.max(p.p_max - 1, 0), expires_at: exp, note: p.p_note, revoked_at: null, status: 'active' });
       else db.subs.unshift({ id: Date.now(), email: p.p_email, max_students: p.p_max, expires_at: exp, revoked_at: null, note: p.p_note, created_at: Date.now(), status: 'active', students: [] });
       persist();
       return { status: 'ok', expires_at: exp, students_count: cur?.students.length || 0 };

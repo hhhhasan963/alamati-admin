@@ -46,3 +46,11 @@
 - `admin_list` returns `reads` per message; `alerts_check` fires `sub_expiry` (7 days).
 - `admin_undo` supports `marks.bulk`.
 - Urgent messages: `messages.urgent`, `p_urgent` in admin_send/admin_update_scheduled (owner), bypasses per-type mute; notify-msg v5 prefixes ⚠️.
+
+## v0.17
+- Exam schedule: tables `schedule_settings/exams/picks/prefs/sent`; `app_schedule`, `app_schedule_pick`, `app_schedule_remind`; panel RPCs `admin_schedule_overview/set_mode/list/delete/clear/import` (owner writes). Cron `alamati-exam-remind` (*/10 min).
+- `messages.auto/ref/page`, `inbox.page`; `app_private.auto_notify()` sends system messages (hidden from `admin_list`); messages.type also allows `general`.
+- Subscription notices: `sub_notices_run()` cron `alamati-sub-notices` 05:00 UTC; activation notice inside `admin_sub_grant`.
+- Friends counts: `admin_subs.friends_max`, `app_subscription.friends_max/friends`; panel shows friends only (`p_max = friends + 1`).
+- Marks wording: edge `notify` v4 + `notify_enqueue_upd` inbox text. `notify-msg` v6 sends `data.page`. `msg_claim` now returns `page`.
+- Server files: `server/notify/index.ts`, `server/notify-msg/index.ts`, `server/api/` (api v5 has no `release` action).
