@@ -23,6 +23,7 @@ import Login from './pages/Login.jsx';
 import Messages from './pages/Messages.jsx';
 import More from './pages/More.jsx';
 import Settings from './pages/Settings.jsx';
+import { usePins } from './lib/pins.js';
 import Students from './pages/Students.jsx';
 import Versions from './pages/Versions.jsx';
 
@@ -55,7 +56,8 @@ const TABS = [
   ['/more', 'المزيد', 'gear'],
 ];
 const KNOWN = [...PAGES.map(([p]) => p), '/more'];
-const tabOn = (tab, path) => (tab === '/more' ? MORE_PATHS.includes(path) : tab === path);
+const SHORT = { '/schedule': 'الامتحان', '/deletions': 'الحذف', '/banned': 'المحظورون', '/devices': 'الأجهزة', '/bulk': 'التعديل', '/msgstats': 'الإحصاء', '/audit': 'السجل', '/changelog': 'التغييرات' };
+const tabOn = (tab, path, pins = []) => (tab === '/more' ? MORE_PATHS.includes(path) && !pins.includes(path) : tab === path);
 
 const readPath = () => {
   const p = location.hash.slice(1) || '/';
@@ -78,6 +80,7 @@ export default function App() {
   // loading | out | denied | error | in
   const [auth, setAuth] = useState(hasSession() ? { s: 'loading' } : { s: 'out' });
   const [path, go] = usePath();
+  const pins = usePins().filter((x) => PAGES.some(([p]) => p === x));
 
   const check = useCallback(async () => {
     setAuth({ s: 'loading' });
@@ -146,9 +149,9 @@ export default function App() {
       <main className="content">
         <Page go={go} onSignOut={signOut} />
       </main>
-      <nav className="tabbar" aria-label="التنقل">
-        {TABS.map(([p, label, icon]) => (
-          <button key={p} className="tab" aria-current={tabOn(p, path) ? 'page' : undefined} onClick={() => go(p)}>
+      <nav className="tabbar" aria-label="التنقل" style={{ gridTemplateColumns: `repeat(${TABS.length + pins.length}, 1fr)` }}>
+        {[...TABS.slice(0, -1), ...pins.map((x) => PAGES.find(([p]) => p === x)).map(([p, label, icon]) => [p, SHORT[p] || label, icon]), TABS[TABS.length - 1]].map(([p, label, icon]) => (
+          <button key={p} className="tab" aria-current={tabOn(p, path, pins) ? 'page' : undefined} onClick={() => go(p)}>
             <Icon name={icon} size={24} />{label}
           </button>
         ))}
