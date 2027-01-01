@@ -1,6 +1,8 @@
 import Icon from '../components/Icon.jsx';
 import { ErrorBox, Hero, HeroBtn, Skeleton } from '../components/ui.jsx';
 import { errText, getSession, rpc } from '../lib/api.js';
+import { usePins } from '../lib/pins.js';
+import { ITEMS } from '../lib/sections.js';
 import { fmtNum, useLoad } from '../lib/util.js';
 
 const STATS = [
@@ -14,6 +16,7 @@ const STATS = [
 
 export default function Dashboard({ go }) {
   const st = useLoad(() => rpc('admin_stats'), []);
+  const pinned = usePins().map((p) => ITEMS.find(([x]) => x === p)).filter(Boolean);
   const del = useLoad(() => rpc('admin_deletion_requests').catch(() => null), []);
   const pendingDel = (del.data?.items || []).filter((r) => !r.handled_at).length;
   const d = st.data;
@@ -32,6 +35,7 @@ export default function Dashboard({ go }) {
       <div className="quick">
         <button className="qbtn" onClick={() => go('/messages')}><span className="ico"><Icon name="send" /></span>الرسائل</button>
         <button className="qbtn" onClick={() => go('/versions')}><span className="ico"><Icon name="tag" /></span>الإصدارات</button>
+        {pinned.map(([p, t, , icon]) => <button key={p} className="qbtn" onClick={() => go(p)}><span className="ico"><Icon name={icon} /></span>{t}</button>)}
       </div>
 
       {st.loading && !d && <Skeleton rows={2} h={96} />}

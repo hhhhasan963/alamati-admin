@@ -1,8 +1,11 @@
-import { useSyncExternalStore } from 'react';
+import { createContext, useSyncExternalStore } from 'react';
 
-// الأقسام المثبّتة في الشريط السفلي (تفضيل لهذا المتصفح فقط؛ لا يُحفظ على الخادم)
+// مسار الصفحة الحالية (يقدمه App ليعرف الهيرو إن كان القسم قابلاً للتثبيت)
+export const PathCtx = createContext(null);
+
+// الأقسام المثبّتة في الصفحة الرئيسية (تفضيل لهذا المتصفح فقط؛ لا يُحفظ على الخادم)
 const KEY = 'alamati.pins';
-export const MAX_PINS = 2;
+export const MAX_PINS = 6;
 const listeners = new Set();
 let cache = null;
 

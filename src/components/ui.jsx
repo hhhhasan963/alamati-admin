@@ -1,12 +1,19 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import logo from '../assets/logo.png';
 import Icon from './Icon.jsx';
+import { ITEMS } from '../lib/sections.js';
+import { MAX_PINS, PathCtx, togglePin, usePins } from '../lib/pins.js';
 
 // ===== هيرو الصفحة (بنفس هيدر التطبيق: بطاقة عائمة متدرجة تصغر إلى شريط مثبّت عند التمرير) =====
 const BAR = 56; // ارتفاع الشريط بعد التصغير
 export function Hero({ title, sub, actions, home = false, back }) {
   const ref = useRef(null);
   const sig = `${title}|${sub}|${home}`;
+  const path = useContext(PathCtx);
+  const pins = usePins();
+  const toast = useToast();
+  const pinnable = !home && !!path && ITEMS.some(([p]) => p === path);
+  const pinned = pins.includes(path);
 
   useLayoutEffect(() => {
     const h = ref.current;
@@ -59,7 +66,17 @@ export function Hero({ title, sub, actions, home = false, back }) {
   return (
     <header className={`hero${home ? ' home' : ''}`} ref={ref}>
       {back && <button className="hchip hero-back" onClick={back} aria-label="رجوع" title="رجوع"><Icon name="chev" size={20} /></button>}
-      {actions && <div className="hero-actions">{actions}</div>}
+      {(actions || pinnable) && (
+        <div className="hero-actions">
+          {actions}
+          {pinnable && (
+            <button className="hchip" style={{ width: 'auto', padding: '0 12px', gap: 6, display: 'inline-flex', alignItems: 'center', fontWeight: 800, fontSize: '.78rem' }} aria-pressed={pinned}
+              onClick={() => { if (!togglePin(path)) toast?.(`يمكن تثبيت ${MAX_PINS} أقسام فقط. أزل قسماً أولاً.`, 'err'); else toast?.(pinned ? 'أُزيل من الرئيسية.' : 'أُضيف إلى الرئيسية.'); }}>
+              <Icon name={pinned ? 'check' : 'plus'} size={16} />{pinned ? 'في الرئيسية' : 'للرئيسية'}
+            </button>
+          )}
+        </div>
+      )}
       <div className="hero-body">
         {home && <img className="hero-logo" src={logo} alt="" />}
         <h1>{title}</h1>
