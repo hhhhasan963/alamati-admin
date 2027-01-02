@@ -116,6 +116,12 @@ export async function rpc(name, p = {}) {
       return { status: 'ok' };
     case 'admin_alerts_test':
       return { status: 'ok', recipients: 1 };
+    case 'admin_app_users': {
+      const all = [[11, 20231045, 'أحمد محمد العلي', 2, 1, 0], [11, 20231046, 'سارة خالد', 1, 0, 2], [12, 20221100, 'عمر حسن', 1, 1, 3], [12, 20221101, 'لينا يوسف', 1, 0, 5]]
+        .map(([dept, uid, name, devices, push, ago]) => ({ dept, uid, name, banned: false, devices, push, last_seen: Date.now() - ago * 86400000 }))
+        .filter((x) => (!p.p_q || x.name.includes(p.p_q) || String(x.uid) === p.p_q) && (!p.p_dept || x.dept === p.p_dept));
+      return { status: 'ok', total: all.length, items: all.slice(p.p_offset || 0, (p.p_offset || 0) + (p.p_limit || 30)) };
+    }
     case 'admin_student_reset':
       return p.p_apply ? { status: 'ok', devices: 2, accounts: 1, admin_accounts: 0, subscriptions: 1 } : { status: 'preview', devices: 2, accounts: 1, emails: ['student@example.com'], admin_accounts: 0, subscriptions: 1 };
     case 'admin_schedule_overview': {

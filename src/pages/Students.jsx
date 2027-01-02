@@ -2,7 +2,7 @@ import { useRole } from '../lib/role.js';
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import Sheet, { ConfirmSheet } from '../components/Sheet.jsx';
-import { Badge, Empty, ErrorBox, Field, Hero, Skeleton, Switch, useToast } from '../components/ui.jsx';
+import { Badge, Empty, ErrorBox, Field, Hero, Seg, Skeleton, Switch, useToast } from '../components/ui.jsx';
 import { errText, rpc } from '../lib/api.js';
 import { deptName, useCatalog } from '../lib/catalog.js';
 import { setHandoff } from '../lib/handoff.js';
@@ -17,9 +17,31 @@ export default function Students({ go }) {
   const [res, setRes] = useState({ state: 'idle', data: [] });
   const [sel, setSel] = useState(null);
   const seq = useRef(0);
+  // «الطلاب»: كل الطلاب بالبحث. «المستخدمون»: من ربط جهازاً بالتطبيق فقط.
+  const [mode, setMode] = useState('all');
+  const [showAll, setShowAll] = useState(false);
+  const [users, setUsers] = useState({ state: 'loading', items: [], total: 0 });
+  const useq = useRef(0);
+  const loadUsers = (append = false) => {
+    const n = ++useq.current;
+    const limit = showAll ? 100 : 30;
+    const offset = append ? users.items.length : 0;
+    setUsers((u) => ({ ...u, state: 'loading', items: append ? u.items : [] }));
+    rpc('admin_app_users', { p_q: q.trim() || null, p_dept: dept ? Number(dept) : null, p_limit: limit, p_offset: offset }).then(
+      (r) => n === useq.current && setUsers((u) => ({ state: 'ok', total: r?.total ?? 0, items: append ? [...u.items, ...(r?.items || [])] : r?.items || [] })),
+      (e) => n === useq.current && setUsers({ state: 'error', items: [], total: 0, text: e.missing ? 'الدالة admin_app_users غير مثبّتة بعد.' : errText(e) })
+    );
+  };
+  useEffect(() => {
+    if (mode !== 'users') return undefined;
+    const h = setTimeout(() => loadUsers(false), q.trim() ? 400 : 0);
+    return () => clearTimeout(h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, q, dept, showAll]);
 
   // بحث تلقائي بعد توقف الكتابة
   useEffect(() => {
+    if (mode !== 'all') return undefined;
     const t = q.trim();
     const ok = /^\d+$/.test(t) ? t.length >= 4 : t.length >= 3;
     if (!ok) { setRes({ state: 'idle', data: [] }); return undefined; }
@@ -32,11 +54,32 @@ export default function Students({ go }) {
       );
     }, 400);
     return () => clearTimeout(h);
-  }, [q, dept]);
+  }, [q, dept, mode]);
+
+  const card = (s) => (
+    <button key={`${s.dept}:${s.uid}`} className="msg" onClick={() => setSel(s)}>
+      <h3>{s.name}</h3>
+      <div className="meta">
+        <span><bdi dir="ltr">{s.uid}</bdi></span>
+        <span>{deptName(cat.list, s.dept)}</span>
+        {VIA[s.via] && <span>{VIA[s.via]}</span>}
+      </div>
+      <div className="msg-top" style={{ justifyContent: 'flex-start', gap: 6, flexWrap: 'wrap' }}>
+        <Badge cls={s.devices ? 't-ok' : 'gray'}><Icon name="phone" size={13} />{s.devices} جهاز</Badge>
+        {s.banned && <Badge cls="t-fail"><Icon name="trash" size={13} />محظور</Badge>}
+        {s.push > 0 && <Badge cls="t-ex"><Icon name="bell" size={13} />{s.push} إشعار</Badge>}
+        {s.last_seen && <Badge cls="gray">آخر ظهور <bdi>{fmtDateTime(toMs(s.last_seen))}</bdi></Badge>}
+      </div>
+    </button>
+  );
+
+  const usersMode = mode === 'users';
+  const list = usersMode ? users.items : res.data;
 
   return (
     <div className="page">
-      <Hero title="الطلاب" sub="بحث وإدارة الطلاب وعلاماتهم وأجهزتهم" />
+      <Hero title="الطلاب" sub="الطلاب ومستخدمو التطبيق" />
+      <Seg label="العرض" value={mode} onChange={(m) => { setMode(m); setShowAll(false); }} options={[['all', 'الطلاب'], ['users', 'المستخدمون']]} />
       <section className="card form">
         <Field label="بحث" hint="الاسم، أو الرقم الجامعي، أو بريد حساب الطالب، أو رقم الجهاز (المعرّف الظاهر في اللوحة أو المعرّف الكامل).">
           <input className="inp" value={q} onChange={(e) => setQ(e.target.value)} placeholder="اسم / رقم جامعي / بريد / رقم جهاز" inputMode="search" autoComplete="off" />
@@ -51,29 +94,26 @@ export default function Students({ go }) {
         </Field>
       </section>
 
-      {res.state === 'idle' && <Empty icon="users" title="ابحث عن طالب">ستظهر هنا النتائج مع عدد أجهزته وآخر ظهور.</Empty>}
-      {res.state === 'loading' && !res.data.length && <Skeleton rows={2} h={84} />}
-      {res.state === 'error' && <ErrorBox text={res.text} />}
-      {res.state === 'ok' && res.data.length === 0 && <Empty icon="users" title="لا نتائج">لا يوجد طالب بهذه المواصفات.</Empty>}
-      {res.data.map((s) => (
-        <button key={`${s.dept}:${s.uid}`} className="msg" onClick={() => setSel(s)}>
-          <h3>{s.name}</h3>
-          <div className="meta">
-            <span><bdi dir="ltr">{s.uid}</bdi></span>
-            <span>{deptName(cat.list, s.dept)}</span>
-            {VIA[s.via] && <span>{VIA[s.via]}</span>}
-          </div>
-          <div className="msg-top" style={{ justifyContent: 'flex-start', gap: 6, flexWrap: 'wrap' }}>
-            <Badge cls={s.devices ? 't-ok' : 'gray'}><Icon name="phone" size={13} />{s.devices} جهاز</Badge>
-            {s.banned && <Badge cls="t-fail"><Icon name="trash" size={13} />محظور</Badge>}
-            {s.push > 0 && <Badge cls="t-ex"><Icon name="bell" size={13} />{s.push} إشعار</Badge>}
-            {s.last_seen && <Badge cls="gray">آخر ظهور <bdi>{fmtDateTime(toMs(s.last_seen))}</bdi></Badge>}
-          </div>
-        </button>
-      ))}
-      {res.data.length >= 30 && <p className="field-h">تظهر أول 30 نتيجة فقط، ضيّق البحث لنتائج أدق.</p>}
+      {usersMode && users.state === 'error' && <ErrorBox text={users.text} />}
+      {usersMode && users.state === 'loading' && !users.items.length && <Skeleton rows={2} h={84} />}
+      {usersMode && users.state === 'ok' && (
+        <p className="field-h">{showAll ? `كل المستخدمين: ${users.total}` : `آخر المستخدمين نشاطاً (${Math.min(users.items.length, users.total)} من ${users.total})`}</p>
+      )}
+      {usersMode && users.state === 'ok' && users.items.length === 0 && <Empty icon="users" title="لا مستخدمون">لا يوجد مستخدم مطابق.</Empty>}
+      {!usersMode && res.state === 'idle' && <Empty icon="users" title="ابحث عن طالب">ستظهر هنا النتائج مع عدد أجهزته وآخر ظهور.</Empty>}
+      {!usersMode && res.state === 'loading' && !res.data.length && <Skeleton rows={2} h={84} />}
+      {!usersMode && res.state === 'error' && <ErrorBox text={res.text} />}
+      {!usersMode && res.state === 'ok' && res.data.length === 0 && <Empty icon="users" title="لا نتائج">لا يوجد طالب بهذه المواصفات.</Empty>}
+      {list.map(card)}
+      {!usersMode && res.data.length >= 30 && <p className="field-h">تظهر أول 30 نتيجة فقط، ضيّق البحث لنتائج أدق.</p>}
+      {usersMode && users.state === 'ok' && !showAll && users.total > users.items.length && (
+        <button className="ghost" onClick={() => setShowAll(true)}>عرض الكل ({users.total})</button>
+      )}
+      {usersMode && users.state === 'ok' && showAll && users.total > users.items.length && (
+        <button className="ghost" onClick={() => loadUsers(true)}>تحميل المزيد</button>
+      )}
 
-      <Detail s={sel} cat={cat.list} onClose={() => setSel(null)} go={go} onChanged={() => setQ((x) => x + ' ')} onMoved={(n) => setSel((o) => ({ ...o, ...n }))} />
+      <Detail s={sel} cat={cat.list} onClose={() => setSel(null)} go={go} onChanged={() => { setQ((x) => x + ' '); if (mode === 'users') loadUsers(false); }} onMoved={(n) => setSel((o) => ({ ...o, ...n }))} />
     </div>
   );
 }
