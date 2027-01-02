@@ -116,6 +116,8 @@ export async function rpc(name, p = {}) {
       return { status: 'ok' };
     case 'admin_alerts_test':
       return { status: 'ok', recipients: 1 };
+    case 'admin_student_reset':
+      return p.p_apply ? { status: 'ok', devices: 2, accounts: 1, admin_accounts: 0, subscriptions: 1 } : { status: 'preview', devices: 2, accounts: 1, emails: ['student@example.com'], admin_accounts: 0, subscriptions: 1 };
     case 'admin_schedule_overview': {
       db.sch ??= { settings: [{ scope: 'global', key: null, mode: 'exam' }], exams: [] };
       const depts = catalog().flatMap((f) => f.departments.map((d) => d.id));

@@ -54,3 +54,6 @@
 - Friends counts: `admin_subs.friends_max`, `app_subscription.friends_max/friends`; panel shows friends only (`p_max = friends + 1`).
 - Marks wording: edge `notify` v4 + `notify_enqueue_upd` inbox text. `notify-msg` v6 sends `data.page`. `msg_claim` now returns `page`.
 - Server files: `server/notify/index.ts`, `server/notify-msg/index.ts`, `server/api/` (api v5 has no `release` action).
+
+## v0.21
+- `admin_student_reset(p_dept, p_uid, p_apply)` (owner): preview then apply. Deletes device bindings + per-device data (tokens, inbox state/prefs, schedule picks/prefs/sent, throttles, attempts), email accounts linked to the student (auth.users → cascades subscriptions; admin accounts are only unlinked). Student marks/ban are untouched. Audit `student.reset`.

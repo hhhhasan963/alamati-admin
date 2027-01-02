@@ -90,6 +90,7 @@ function Detail({ s, cat, onClose, go, onChanged, onMoved }) {
   const [ban, setBan] = useState(false);
   const [testMark, setTestMark] = useState(false);
   const [diag, setDiag] = useState(false);
+  const [reset, setReset] = useState(false);
   const i = info.data;
 
   const run = async (fn, ok, after) => {
@@ -143,6 +144,7 @@ function Detail({ s, cat, onClose, go, onChanged, onMoved }) {
               <button className="ghost" onClick={message} disabled={!canMessage}><Icon name="send" size={20} />إرسال رسالة</button>
               <button className="ghost" onClick={() => setDiag(true)} disabled={!i}><Icon name="eye" size={20} />تشخيص الإشعارات</button>
               <button className="ghost" onClick={() => setTestMark(true)} disabled={!i || !isOwner}><Icon name="bell" size={20} />إشعار علامة تجريبي</button>
+              <button className="ghost danger" onClick={() => setReset(true)} disabled={!i || !isOwner}><Icon name="refresh" size={20} />إعادة ضبط كاملة</button>
               <button className={`ghost${i?.banned ? '' : ' danger'}`} onClick={() => setBan(true)} disabled={!i || !isOwner}><Icon name="trash" size={20} />{i?.banned ? 'رفع الحظر' : 'حظر الحساب'}</button>
             </div>
 
@@ -202,6 +204,8 @@ function Detail({ s, cat, onClose, go, onChanged, onMoved }) {
       <BanSheet open={ban} onClose={() => setBan(false)} banned={!!i?.banned} devices={dev.data?.length || 0} busy={busy}
         onConfirm={(reason) => run(() => rpc('admin_student_ban', { p_dept: s.dept, p_uid: s.uid, p_banned: !i?.banned, p_reason: reason }), i?.banned ? 'رُفع الحظر.' : 'حُظر الحساب وفُصلت أجهزته.', () => { setBan(false); info.reload(); dev.reload(); onChanged(); })} />
 
+      <ResetSheet open={reset && !!s} onClose={() => setReset(false)} s={s} name={i?.name} busy={busy}
+        onDone={() => { setReset(false); onClose(); onChanged(); }} />
       <Diag open={diag && !!s} onClose={() => setDiag(false)} dept={s?.dept} uid={s?.uid} />
       <TestMark open={testMark} onClose={() => setTestMark(false)} busy={busy} pushDevices={pushDevices} name={i?.name}
         onSend={(v) => run(() => rpc('admin_send_test_mark', { p_dept: s.dept, p_uid: s.uid, p_subject: v.subject, p_total: v.total, p_label: v.label }), (r) => `أُرسل إشعار تجريبي إلى ${r?.devices ?? 1} جهاز.`, () => setTestMark(false))} />
@@ -361,5 +365,50 @@ function Diag({ open, onClose, dept, uid }) {
         </div>
       )}
     </Sheet>
+  );
+}
+
+function ResetSheet({ open, onClose, s, name, busy: outerBusy, onDone }) {
+  const toast = useToast();
+  const [pv, setPv] = useState(null);
+  const [err, setErr] = useState('');
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!open) return undefined;
+    let live = true;
+    setPv(null); setErr(''); setTyped('');
+    rpc('admin_student_reset', { p_dept: s.dept, p_uid: s.uid, p_apply: false }).then((r) => live && setPv(r)).catch((e) => live && setErr(errText(e)));
+    return () => { live = false; };
+  }, [open, s?.dept, s?.uid]);
+  const apply = async () => {
+    setBusy(true);
+    try {
+      const r = await rpc('admin_student_reset', { p_dept: s.dept, p_uid: s.uid, p_apply: true });
+      if (r?.status !== 'ok') { toast('تعذّر التنفيذ.', 'err'); return; }
+      toast('تمت إعادة الضبط. سيبدأ المستخدم كأنه أول مرة.');
+      onDone();
+    } catch (e) { toast(errText(e), 'err'); } finally { setBusy(false); }
+  };
+  const ok = typed.trim() === String(s?.uid);
+  return (
+    <ConfirmSheet open={open} title="إعادة ضبط كاملة؟" confirmLabel="حذف نهائي" danger busy={busy || outerBusy} disabled={!pv || pv.status !== 'preview' || !ok} onConfirm={apply} onClose={onClose}>
+      {err && <p className="field-h" style={{ color: 'var(--danger, #b3261e)' }}>{err}</p>}
+      {!pv && !err && <p className="field-h">جارٍ الفحص…</p>}
+      {pv?.status === 'preview' && (
+        <div style={{ display: 'grid', gap: 8 }}>
+          <p>سيُحذف كل ما يربط <b>{name}</b> بالتطبيق، ليفتحه المستخدم كأنه أول مرة:</p>
+          <div className="sum">
+            <div><span>الأجهزة المربوطة</span><b className="num">{pv.devices}</b></div>
+            <div><span>حسابات البريد</span><b className="num">{pv.accounts}</b></div>
+            <div><span>اشتراكات تُحذف معها</span><b className="num">{pv.subscriptions}</b></div>
+          </div>
+          {pv.emails?.length > 0 && <p className="field-h" dir="ltr">{pv.emails.join(' · ')}</p>}
+          {pv.admin_accounts > 0 && <p className="field-h">حساب مشرف مرتبط بهذا الطالب: يُفصل الربط فقط ولا يُحذف الحساب.</p>}
+          <p className="field-h">يشمل أيضاً رموز الإشعارات وحالة قراءة الرسائل والتفضيلات واختيارات البرنامج. علامات الطالب وحالة الحظر لا تُمس. لا يمكن التراجع.</p>
+          <Field label={`اكتب الرقم الجامعي ${s?.uid} للتأكيد`}><input className="inp" dir="ltr" inputMode="numeric" value={typed} onChange={(e) => setTyped(e.target.value)} /></Field>
+        </div>
+      )}
+    </ConfirmSheet>
   );
 }

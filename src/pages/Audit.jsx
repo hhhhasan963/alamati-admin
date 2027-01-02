@@ -23,6 +23,7 @@ const ACTIONS = {
   'mark.edit': ['عدّل علامة', 'edit', 't-ex'],
   'account.delete': ['حذف حساباً نهائياً', 'trash', 't-fail'],
   'deletion.done': ['عالج طلب حذف حساب', 'trash', 't-ok'],
+  'student.reset': ['إعادة ضبط كاملة لطالب', 'refresh', 't-fail'],
   'schedule.mode': ['غيّر وضع البرنامج', 'gear', 't-ok'],
   'schedule.import': ['استورد برنامج امتحانات', 'download', 't-ok'],
   'schedule.delete': ['حذف موعد امتحان', 'trash', 't-fail'],
