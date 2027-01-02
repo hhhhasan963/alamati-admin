@@ -1,8 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Children, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import logo from '../assets/logo.png';
 import Icon from './Icon.jsx';
 import { ITEMS } from '../lib/sections.js';
-import { MAX_PINS, PathCtx, togglePin, usePins } from '../lib/pins.js';
+import { PathCtx, togglePin, usePins } from '../lib/pins.js';
 
 // ===== هيرو الصفحة (بنفس هيدر التطبيق: بطاقة عائمة متدرجة تصغر إلى شريط مثبّت عند التمرير) =====
 const BAR = 56; // ارتفاع الشريط بعد التصغير
@@ -14,6 +14,11 @@ export function Hero({ title, sub, actions, home = false, back }) {
   const toast = useToast();
   const pinnable = !home && !!path && ITEMS.some(([p]) => p === path);
   const pinned = pins.includes(path);
+  // زر التحديث لا يبقى في الهيدر: يُعرض تحت الهيدر في أول الصفحة
+  const all = Children.toArray(actions);
+  const isRefresh = (c) => c?.type === HeroBtn && c.props.icon === 'refresh';
+  const refresh = all.find(isRefresh);
+  const rest = all.filter((c) => !isRefresh(c));
 
   useLayoutEffect(() => {
     const h = ref.current;
@@ -64,14 +69,15 @@ export function Hero({ title, sub, actions, home = false, back }) {
   }, [sig]);
 
   return (
+    <>
     <header className={`hero${home ? ' home' : ''}`} ref={ref}>
       {back && <button className="hchip hero-back" onClick={back} aria-label="رجوع" title="رجوع"><Icon name="chev" size={20} /></button>}
-      {(actions || pinnable) && (
+      {(rest.length > 0 || pinnable) && (
         <div className="hero-actions">
-          {actions}
+          {rest}
           {pinnable && (
             <button className="hchip" style={{ width: 'auto', padding: '0 12px', gap: 6, display: 'inline-flex', alignItems: 'center', fontWeight: 800, fontSize: '.78rem' }} aria-pressed={pinned}
-              onClick={() => { if (!togglePin(path)) toast?.(`يمكن تثبيت ${MAX_PINS} أقسام فقط. أزل قسماً أولاً.`, 'err'); else toast?.(pinned ? 'أُزيل من الرئيسية.' : 'أُضيف إلى الرئيسية.'); }}>
+              onClick={() => { togglePin(path); toast?.(pinned ? 'أُزيل من الرئيسية.' : 'أُضيف إلى الرئيسية.'); }}>
               <Icon name={pinned ? 'check' : 'plus'} size={16} />{pinned ? 'في الرئيسية' : 'للرئيسية'}
             </button>
           )}
@@ -83,6 +89,14 @@ export function Hero({ title, sub, actions, home = false, back }) {
         {sub && <p><bdi>{sub}</bdi></p>}
       </div>
     </header>
+    {refresh && (
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <button className={`ghost${refresh.props.spin ? ' spin' : ''}`} style={{ minHeight: 40, padding: '0 14px', fontSize: '.85rem' }} onClick={refresh.props.onClick} disabled={refresh.props.disabled}>
+          <Icon name="refresh" size={18} />{refresh.props.label || 'تحديث'}
+        </button>
+      </div>
+    )}
+    </>
   );
 }
 
