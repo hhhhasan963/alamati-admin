@@ -1,4 +1,4 @@
-import { Children, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import logo from '../assets/logo.png';
 import Icon from './Icon.jsx';
 import { ITEMS } from '../lib/sections.js';
@@ -14,11 +14,6 @@ export function Hero({ title, sub, actions, home = false, back }) {
   const toast = useToast();
   const pinnable = !home && !!path && ITEMS.some(([p]) => p === path);
   const pinned = pins.includes(path);
-  // زر التحديث لا يبقى في الهيدر: يُعرض تحت الهيدر في أول الصفحة
-  const all = Children.toArray(actions);
-  const isRefresh = (c) => c?.type === HeroBtn && c.props.icon === 'refresh';
-  const refresh = all.find(isRefresh);
-  const rest = all.filter((c) => !isRefresh(c));
 
   useLayoutEffect(() => {
     const h = ref.current;
@@ -72,9 +67,9 @@ export function Hero({ title, sub, actions, home = false, back }) {
     <>
     <header className={`hero${home ? ' home' : ''}`} ref={ref}>
       {back && <button className="hchip hero-back" onClick={back} aria-label="رجوع" title="رجوع"><Icon name="chev" size={20} /></button>}
-      {(rest.length > 0 || pinnable) && (
+      {(actions || pinnable) && (
         <div className="hero-actions">
-          {rest}
+          {actions}
           {pinnable && (
             <button className="hchip" style={{ width: 'auto', padding: '0 12px', gap: 6, display: 'inline-flex', alignItems: 'center', fontWeight: 800, fontSize: '.78rem' }} aria-pressed={pinned}
               onClick={() => { togglePin(path); toast?.(pinned ? 'أُزيل من الرئيسية.' : 'أُضيف إلى الرئيسية.'); }}>
@@ -89,13 +84,6 @@ export function Hero({ title, sub, actions, home = false, back }) {
         {sub && <p><bdi>{sub}</bdi></p>}
       </div>
     </header>
-    {refresh && (
-      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <button className={`ghost${refresh.props.spin ? ' spin' : ''}`} style={{ minHeight: 40, padding: '0 14px', fontSize: '.85rem' }} onClick={refresh.props.onClick} disabled={refresh.props.disabled}>
-          <Icon name="refresh" size={18} />{refresh.props.label || 'تحديث'}
-        </button>
-      </div>
-    )}
     </>
   );
 }

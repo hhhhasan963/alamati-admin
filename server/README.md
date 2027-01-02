@@ -58,3 +58,4 @@
 ## v0.21
 - `admin_student_reset(p_dept, p_uid, p_apply)` (owner): preview then apply. Deletes device bindings + per-device data (tokens, inbox state/prefs, schedule picks/prefs/sent, throttles, attempts), email accounts linked to the student (auth.users → cascades subscriptions; admin accounts are only unlinked). Student marks/ban are untouched. Audit `student.reset`.
 - `admin_app_users(p_q,p_dept,p_limit,p_offset)` (v0.22): students with ≥1 device binding, newest activity first, returns {total, items}.
+- v0.23: `app_private.version_label(code)` (V0.47 style) is the fallback name when a version has no row in `app_versions` (admin_stats, admin_student_devices).

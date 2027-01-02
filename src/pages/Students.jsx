@@ -386,7 +386,7 @@ function Diag({ open, onClose, dept, uid }) {
               <div><span>الجهاز</span><b dir="ltr">{x.hash}</b></div>
               <div><span>رمز الإشعارات</span><b>{x.has_token ? 'موجود' : 'غير موجود'}</b></div>
               <div><span>آخر ظهور</span><b><bdi>{x.last_seen ? fmtDateTime(toMs(x.last_seen)) : '—'}</bdi></b></div>
-              <div><span>نسخة التطبيق</span><b>{x.app_ver ?? 'غير معروفة'}</b></div>
+              <div><span>نسخة التطبيق</span><b>{x.app_ver == null ? 'غير معروفة' : `V${Math.floor(x.app_ver / 1000)}.${String(x.app_ver % 1000).padStart(2, '0')}`}</b></div>
               <div><span>إخفاء العلامة في الإشعار</span><b>{x.hide_mark ? 'نعم' : 'لا'}</b></div>
               <div><span>أنواع موقوفة</span><b>{x.muted?.length ? x.muted.map((k) => MUTE_NAMES[k] || k).join('، ') : 'لا شيء'}</b></div>
               <div><span>رسائل غير مقروءة</span><b className="num">{x.unread}</b></div>
